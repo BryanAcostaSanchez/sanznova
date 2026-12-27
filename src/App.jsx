@@ -15,15 +15,6 @@ function useWindowSize() {
   return size;
 }
 
-/* ─── RESPONSIVE UTILITIES ─── */
-const responsive = {
-  pad: (mobile, desktop) => (size) => size.isMobile ? mobile : desktop,
-  cols: (mobile, tablet, desktop) => (size) => size.isMobile ? mobile : size.width < 1024 ? tablet : desktop,
-  fontSize: (mobile, desktop) => `clamp(${mobile}px, 2vw, ${desktop}px)`,
-  gap: (mobile, desktop) => (size) => size.isMobile ? mobile : desktop,
-  gridCols: (mobile, desktop) => (size) => size.isMobile ? `repeat(${mobile}, 1fr)` : `repeat(${desktop}, 1fr)`,
-};
-
 /* ─── DESIGN TOKENS ─── */
 const C = {
   black: "#0A0A0A", dark: "#141414", charcoal: "#1E1E1E", graphite: "#2A2A2A",
@@ -221,17 +212,16 @@ function Logo({ size = 200, wordmark = true, variant = "dark" }) {
 function Sec({ children, bg = C.white, id }) {
   const size = useWindowSize();
   const padding = size.isMobile ? "40px 16px" : "80px 64px";
-  const marginTop = size.isMobile ? 40 : 80;
   return (
-    <section id={id} style={{ minHeight: "100vh", backgroundColor: bg, display: "flex", flexDirection: "column", justifyContent: "center", padding, boxSizing: "border-box", marginTop, width: "100%" }}>
+    <section id={id} style={{ minHeight: "100vh", backgroundColor: bg, display: "flex", flexDirection: "column", justifyContent: "center", padding, boxSizing: "border-box", width: "100%" }}>
       {children}
     </section>
   );
 }
 
-function Label({ children, color = C.g400 }) {
+function Label({ children, color = C.g500 }) {
   const size = useWindowSize();
-  return <div style={{ fontFamily: F.mono, fontSize: size.isMobile ? 9 : 11, fontWeight: 500, letterSpacing: "0.2em", textTransform: "uppercase", color, marginBottom: size.isMobile ? 24 : 40 }}>{children}</div>;
+  return <div style={{ fontFamily: F.mono, fontSize: size.isMobile ? 10 : 11, fontWeight: 500, letterSpacing: "0.2em", textTransform: "uppercase", color, marginBottom: size.isMobile ? 24 : 40 }}>{children}</div>;
 }
 
 function Title({ children, color = C.black }) {
@@ -242,17 +232,6 @@ function Title({ children, color = C.black }) {
 function Body({ children, mw = 560 }) {
   const size = useWindowSize();
   return <p style={{ fontFamily: F.sans, fontSize: size.isMobile ? 14 : 15, lineHeight: 1.75, color: C.g500, fontWeight: 300, maxWidth: mw, margin: "0 0 40px" }}>{children}</p>;
-}
-
-function ResponsiveGrid({ children, cols = { mobile: 1, tablet: 2, desktop: 2 }, gap = { mobile: 8, desktop: 20 } }) {
-  const size = useWindowSize();
-  const numCols = size.isMobile ? cols.mobile : size.width < 1024 ? cols.tablet : cols.desktop;
-  const gapVal = size.isMobile ? gap.mobile : gap.desktop;
-  return (
-    <div style={{ display: "grid", gridTemplateColumns: `repeat(${numCols}, 1fr)`, gap: gapVal, boxSizing: "border-box", width: "100%" }}>
-      {children}
-    </div>
-  );
 }
 
 function DlBtn({ label, onClick }) {
@@ -273,10 +252,10 @@ function Swatch({ hex, name, label }) {
   const [cp, setCp] = useState(false);
   return (
     <div onClick={() => { navigator.clipboard.writeText(hex); setCp(true); setTimeout(() => setCp(false), 1200); }} style={{ cursor: "pointer", flex: "1 1 120px" }}>
-      <div style={{ width: "100%", height: 72, backgroundColor: hex, borderRadius: 8, border: hex === C.white ? `1px solid ${C.g100}` : "none", marginBottom: 8 }} />
+      <div style={{ width: "100%", height: 72, backgroundColor: hex, borderRadius: 8, border: [C.white, C.off, C.light].includes(hex) ? `1px solid ${C.g100}` : "none", marginBottom: 8 }} />
       <div style={{ fontFamily: F.sans, fontSize: 12, fontWeight: 600, color: C.black }}>{name}</div>
       <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 2 }}>{cp ? "Copied!" : hex}</div>
-      {label && <div style={{ fontFamily: F.mono, fontSize: 9, color: C.g400, marginTop: 1 }}>{label}</div>}
+      {label && <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 1 }}>{label}</div>}
     </div>
   );
 }
@@ -285,6 +264,7 @@ function Swatch({ hex, name, label }) {
 export default function Brandbook() {
   const size = useWindowSize();
   const [menuOpen, setMenuOpen] = useState(false);
+  const compactNav = size.width < 1240;
 
   useEffect(() => {
     const l = document.createElement("link");
@@ -306,17 +286,17 @@ export default function Brandbook() {
     <div style={{ fontFamily: F.sans, background: C.white, color: C.black, minHeight: "100vh", overflowX: "hidden" }}>
 
       {/* NAV */}
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, display: "flex", justifyContent: size.isMobile ? "space-between" : "center", alignItems: "center", gap: size.isMobile ? 0 : 12, padding: size.isMobile ? "12px 12px" : "12px 20px", background: "rgba(255,255,255,0.95)", backdropFilter: "blur(20px)", borderBottom: `1px solid ${C.g100}`, flexWrap: "nowrap", overflow: "hidden", boxSizing: "border-box" }}>
-        {!size.isMobile && nav.map((t, i) => (
+      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, display: "flex", justifyContent: compactNav ? "space-between" : "center", alignItems: "center", gap: compactNav ? 0 : 12, padding: compactNav ? "12px 12px" : "12px 20px", background: "rgba(255,255,255,0.95)", backdropFilter: "blur(20px)", borderBottom: `1px solid ${C.g100}`, flexWrap: "nowrap", overflow: "hidden", boxSizing: "border-box" }}>
+        {!compactNav && nav.map((t, i) => (
           <a key={t} href={`#s${i}`} onClick={e => { e.preventDefault(); navClick(i); }}
-            style={{ fontFamily: F.mono, fontSize: 8, letterSpacing: "0.08em", textTransform: "uppercase", color: C.g400, textDecoration: "none", cursor: "pointer", transition: "color 0.2s", whiteSpace: "nowrap", flex: "0 0 auto", padding: "4px 6px" }}
+            style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: C.g500, textDecoration: "none", cursor: "pointer", transition: "color 0.2s", whiteSpace: "nowrap", flex: "0 0 auto", padding: "4px 6px" }}
             onMouseEnter={e => e.target.style.color = C.black} onMouseLeave={e => e.target.style.color = C.g400}>
             {t}
           </a>
         ))}
         
-        {size.isMobile && (
-          <button onClick={() => setMenuOpen(!menuOpen)} style={{ background: "none", border: "none", cursor: "pointer", padding: "8px 8px", minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", marginLeft: "auto" }}>
+        {compactNav && (
+          <button aria-label="Menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} style={{ background: "none", border: "none", cursor: "pointer", padding: "8px 8px", minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", marginLeft: "auto" }}>
             <div style={{ width: 20, height: 14, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
               <div style={{ width: "100%", height: 2, background: C.black, borderRadius: 1 }} />
               <div style={{ width: "100%", height: 2, background: C.black, borderRadius: 1 }} />
@@ -327,11 +307,11 @@ export default function Brandbook() {
       </nav>
 
       {/* MOBILE MENU */}
-      {size.isMobile && menuOpen && (
+      {compactNav && menuOpen && (
         <div style={{ position: "fixed", top: 50, left: 0, right: 0, bottom: 0, zIndex: 99, background: C.white, borderBottom: `1px solid ${C.g100}`, overflowY: "auto", overflowX: "hidden" }}>
           {nav.map((t, i) => (
             <a key={t} href={`#s${i}`} onClick={e => { e.preventDefault(); navClick(i); }}
-              style={{ display: "block", padding: "12px 16px", fontFamily: F.mono, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: C.g400, textDecoration: "none", cursor: "pointer", borderBottom: `1px solid ${C.g100}` }}
+              style={{ display: "block", padding: "12px 16px", fontFamily: F.mono, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: C.g500, textDecoration: "none", cursor: "pointer", borderBottom: `1px solid ${C.g100}` }}
               onMouseEnter={e => e.target.style.color = C.black} onMouseLeave={e => e.target.style.color = C.g400}>
               {t}
             </a>
@@ -344,11 +324,11 @@ export default function Brandbook() {
       {/* 00 — COVER */}
       <Sec bg={C.black} id="s0">
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", minHeight: "80vh" }}>
-          <div style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: "0.3em", color: C.g500, marginBottom: 64, textTransform: "uppercase" }}>Brand Guidelines — 2026</div>
+          <div style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: "0.3em", color: C.g300, marginBottom: 64, textTransform: "uppercase" }}>Brand Guidelines — 2026</div>
           <Logo size={140} variant="light" />
         <div style={{ marginTop: size.isMobile ? 40 : 80, display: "flex", gap: size.isMobile ? 24 : 48, flexWrap: "wrap", justifyContent: "center" }}>
             {["Identidad", "Sistema", "Aplicación"].map(t => (
-              <div key={t} style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: C.steel }}>{t}</div>
+              <div key={t} style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: C.g400 }}>{t}</div>
             ))}
           </div>
         </div>
@@ -367,11 +347,11 @@ export default function Brandbook() {
           ].map(s => (
             <div key={s.l}>
               <div style={{ fontFamily: F.serif, fontSize: 36, fontStyle: "italic", color: C.black }}>{s.n}</div>
-              <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: C.g400, marginTop: 4 }}>{s.l}</div>
+              <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: C.g500, marginTop: 4 }}>{s.l}</div>
             </div>
           ))}
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 20, maxWidth: 800 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(3, 1fr)", gap: 20, maxWidth: 800 }}>
           {[
             { t: "Sistemas", d: "Arquitectura modular que conecta cada pieza de tu operación." },
             { t: "Automatización", d: "Flujos inteligentes que eliminan trabajo manual y reducen error." },
@@ -390,7 +370,6 @@ export default function Brandbook() {
         <Label>02 — Valores de marca</Label>
         <Title>Los principios que<br/>guían cada decisión.</Title>
         {(() => {
-          const size = useWindowSize();
           return (
             <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(2, 1fr)", gap: size.isMobile ? 16 : 20, maxWidth: 800, marginTop: 8 }}>
               {[
@@ -409,10 +388,9 @@ export default function Brandbook() {
           );
         })()}
         {(() => {
-          const size = useWindowSize();
           return (
             <div style={{ marginTop: 40, padding: size.isMobile ? "20px 16px" : "28px 32px", background: C.black, borderRadius: 14, maxWidth: 800 }}>
-              <div style={{ fontFamily: F.mono, fontSize: size.isMobile ? 8 : 10, letterSpacing: "0.15em", textTransform: "uppercase", color: C.steel, marginBottom: 12 }}>Mantra interno</div>
+              <div style={{ fontFamily: F.mono, fontSize: size.isMobile ? 10 : 10, letterSpacing: "0.15em", textTransform: "uppercase", color: C.g400, marginBottom: 12 }}>Mantra interno</div>
               <div style={{ fontFamily: F.serif, fontSize: size.isMobile ? 20 : 28, fontStyle: "italic", color: C.white, lineHeight: 1.35 }}>"Si no escala, no existe."</div>
             </div>
           );
@@ -426,7 +404,6 @@ export default function Brandbook() {
         <Body>Dos brackets geométricos interlazados forman una "S" — la inicial de Sanznova oculta en la geometría del código. Tres nodos marcan entrada, inflexión y salida. Una forma que no se dibuja: se construye.</Body>
 
         {(() => {
-          const size = useWindowSize();
           return (
             <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: size.isMobile ? 16 : 24, marginBottom: 48 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: size.isMobile ? 24 : 56, background: C.white, borderRadius: 16, border: `1px solid ${C.g100}` }}>
@@ -441,7 +418,7 @@ export default function Brandbook() {
 
         {/* Logo Origin Story */}
         <div style={{ marginBottom: 48, padding: size.isMobile ? "24px 20px" : "40px 36px", background: C.white, borderRadius: 16, border: `1px solid ${C.g100}` }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 20 }}>Origen del isotipo</div>
+          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 20 }}>Origen del isotipo</div>
           <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: size.isMobile ? 16 : 32 }}>
             <div>
               <p style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, lineHeight: 1.75, fontWeight: 300, margin: "0 0 16px" }}>
@@ -467,15 +444,15 @@ export default function Brandbook() {
               { l: "Lectura oculta", v: "La S de Sanznova" },
             ].map(r => (
               <div key={r.l} style={{ flex: "1 1 120px" }}>
-                <div style={{ fontFamily: F.mono, fontSize: 9, letterSpacing: "0.1em", textTransform: "uppercase", color: C.g400, marginBottom: 4 }}>{r.l}</div>
+                <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: C.g500, marginBottom: 4 }}>{r.l}</div>
                 <div style={{ fontFamily: F.sans, fontSize: 13, color: C.black, fontWeight: 500 }}>{r.v}</div>
               </div>
             ))}
           </div>
         </div>
 
-        <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Descargas SVG</div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 48 }}>
+        <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: C.g500, marginBottom: 16 }}>Descargas SVG</div>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 12, marginBottom: 48 }}>
           {[
             { label: "Logo Dark", bg: C.off, border: true, v: "dark", wm: true },
             { label: "Logo Light", bg: C.black, border: false, v: "light", wm: true },
@@ -489,20 +466,20 @@ export default function Brandbook() {
           ))}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr 1fr", gap: 24 }}>
           <div style={{ padding: "24px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 12 }}>Zona de protección</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 12 }}>Zona de protección</div>
             <p style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.6, fontWeight: 300, margin: 0 }}>Espacio libre mínimo = 50% del ancho del isotipo en todos los lados.</p>
           </div>
           <div style={{ padding: "24px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 12 }}>Tamaño mínimo</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 12 }}>Tamaño mínimo</div>
             <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
               <Logo size={24} variant="dark" wordmark={false} />
               <p style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.5, fontWeight: 300, margin: 0 }}>Isotipo: 24px · Logo completo: 80px</p>
             </div>
           </div>
           <div style={{ padding: "24px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 12 }}>Fondos permitidos</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 12 }}>Fondos permitidos</div>
             <div style={{ display: "flex", gap: 6 }}>
               {[C.white, C.off, C.light, C.black, C.dark, C.charcoal].map(c => (
                 <div key={c} style={{ width: 24, height: 24, borderRadius: 4, backgroundColor: c, border: c === C.white ? `1px solid ${C.g100}` : "none" }} />
@@ -517,7 +494,7 @@ export default function Brandbook() {
         <Label>04 — Uso incorrecto</Label>
         <Title>Lo que nunca hacemos.</Title>
         <Body>El logotipo debe reproducirse exactamente como se proporciona. Estas son las distorsiones más comunes que deben evitarse en toda circunstancia.</Body>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr 1fr" : "repeat(3, 1fr)", gap: 16 }}>
           {[
             { rule: "No rotar", transform: "rotate(15deg)" },
             { rule: "No estirar", transform: "scaleX(1.4)" },
@@ -544,7 +521,7 @@ export default function Brandbook() {
         <Body>La paleta opera en escala de grises — eliminando ruido visual para que la estructura y el contenido dominen. El acento azul se reserva para estados interactivos.</Body>
 
         <div style={{ marginBottom: 32 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 14 }}>Primarios</div>
+          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Primarios</div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
             <Swatch hex={C.black} name="Obsidian" label="Texto principal" />
             <Swatch hex={C.dark} name="Carbon" label="Fondos dark" />
@@ -554,7 +531,7 @@ export default function Brandbook() {
           </div>
         </div>
         <div style={{ marginBottom: 32 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 14 }}>Escala de grises</div>
+          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Escala de grises</div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
             <Swatch hex={C.graphite} name="Graphite" label="Gray 800" />
             <Swatch hex={C.steel} name="Steel" label="Gray 700" />
@@ -568,22 +545,22 @@ export default function Brandbook() {
           </div>
         </div>
         <div style={{ marginBottom: 32 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 14 }}>Funcionales</div>
+          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Funcionales</div>
           <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
             <Swatch hex={C.accent} name="Signal Blue" label="CTAs & links" />
             <Swatch hex={C.success} name="System Green" label="Éxito / activo" />
             <Swatch hex={C.error} name="System Red" label="Error / destructivo" />
             <Swatch hex={C.warning} name="System Amber" label="Advertencia" />
           </div>
-          <p style={{ fontFamily: F.sans, fontSize: 11, color: C.g400, marginTop: 10, fontWeight: 300 }}>Uso restringido a estados de interfaz. Nunca como color decorativo o de marca.</p>
+          <p style={{ fontFamily: F.sans, fontSize: 11, color: C.g500, marginTop: 10, fontWeight: 300 }}>Uso restringido a estados de interfaz. Nunca como color decorativo o de marca.</p>
         </div>
         <div style={{ padding: "24px 28px", background: C.white, borderRadius: 14, border: `1px solid ${C.g100}` }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 14 }}>Ratios de contraste — WCAG AA</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Ratios de contraste — WCAG AA</div>
+          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(3, 1fr)", gap: 12 }}>
             {[
-              { bg: C.white, fg: C.black, label: "Snow / Obsidian", ratio: "19.3:1" },
-              { bg: C.black, fg: C.white, label: "Obsidian / Snow", ratio: "19.3:1" },
-              { bg: C.white, fg: C.accent, label: "Snow / Signal Blue", ratio: "5.1:1" },
+              { bg: C.white, fg: C.black, label: "Snow / Obsidian", ratio: "19.8:1" },
+              { bg: C.black, fg: C.white, label: "Obsidian / Snow", ratio: "19.8:1" },
+              { bg: C.white, fg: C.accent, label: "Snow / Signal Blue", ratio: "4.8:1" },
             ].map(c => (
               <div key={c.label} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: C.off, borderRadius: 8 }}>
                 <div style={{ width: 32, height: 32, borderRadius: 6, background: c.bg, border: c.bg === C.white ? `1px solid ${C.g100}` : "none", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -591,7 +568,7 @@ export default function Brandbook() {
                 </div>
                 <div>
                   <div style={{ fontFamily: F.sans, fontSize: 11, fontWeight: 500, color: C.black }}>{c.ratio}</div>
-                  <div style={{ fontFamily: F.mono, fontSize: 9, color: C.g400 }}>{c.label}</div>
+                  <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{c.label}</div>
                 </div>
               </div>
             ))}
@@ -610,15 +587,15 @@ export default function Brandbook() {
             { name: "JetBrains Mono", role: "Code", family: F.mono, size: 52, weight: 400, style: "normal", desc: "Código, etiquetas, datos técnicos." },
           ].map(t => (
             <div key={t.name}>
-              <div style={{ fontFamily: F.mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 8 }}>{t.role}</div>
+              <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 8 }}>{t.role}</div>
               <div style={{ fontFamily: t.family, fontSize: t.size, fontWeight: t.weight, fontStyle: t.style, color: C.black, lineHeight: 1.1, marginBottom: 12 }}>Aa</div>
               <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.black, marginBottom: 4 }}>{t.name}</div>
-              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g400, lineHeight: 1.5, fontWeight: 300 }}>{t.desc}</div>
+              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.5, fontWeight: 300 }}>{t.desc}</div>
             </div>
           ))}
         </div>
 
-        <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Escala tipográfica</div>
+        <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 16 }}>Escala tipográfica</div>
         {[
           { l: "Display", s: 48, w: 400, f: F.serif, st: "italic" },
           { l: "H1", s: 36, w: 600, f: F.sans },
@@ -630,8 +607,8 @@ export default function Brandbook() {
           { l: "Overline", s: 11, w: 500, f: F.mono },
         ].map(r => (
           <div key={r.l} style={{ display: "flex", alignItems: "baseline", gap: 20, padding: "10px 0", borderBottom: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g400, width: 70, flexShrink: 0 }}>{r.l}</div>
-            <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, width: 40, flexShrink: 0 }}>{r.s}px</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, width: 70, flexShrink: 0 }}>{r.l}</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, width: 40, flexShrink: 0 }}>{r.s}px</div>
             <div style={{ fontFamily: r.f, fontSize: Math.min(r.s, 36), fontWeight: r.w, fontStyle: r.st || "normal", color: C.black, letterSpacing: r.f === F.mono ? "0.12em" : "normal", textTransform: r.f === F.mono ? "uppercase" : "none" }}>
               {r.l === "Overline" ? "ETIQUETA DE SISTEMA" : "Sanznova"}
             </div>
@@ -639,11 +616,11 @@ export default function Brandbook() {
         ))}
 
         <div style={{ marginTop: 40, padding: "32px 28px", background: C.charcoal, borderRadius: 14 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.steel, marginBottom: 16 }}>Muestra de código</div>
+          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Muestra de código</div>
           <div style={{ fontFamily: F.mono, fontSize: 15, color: C.g300, lineHeight: 1.9 }}>
-            <span style={{ color: C.g500 }}>const</span> <span style={{ color: C.white }}>infra</span> <span style={{ color: C.g500 }}>=</span> <span style={{ color: C.accent }}>build</span><span style={{ color: C.g300 }}>{"({"}</span><br/>
-            {"  "}<span style={{ color: C.g500 }}>scale:</span> <span style={{ color: C.white }}>"infinite"</span>,<br/>
-            {"  "}<span style={{ color: C.g500 }}>precision:</span> <span style={{ color: C.white }}>true</span><br/>
+            <span style={{ color: C.g400 }}>const</span> <span style={{ color: C.white }}>infra</span> <span style={{ color: C.g400 }}>=</span> <span style={{ color: C.accent }}>build</span><span style={{ color: C.g300 }}>{"({"}</span><br/>
+            {"  "}<span style={{ color: C.g400 }}>scale:</span> <span style={{ color: C.white }}>"infinite"</span>,<br/>
+            {"  "}<span style={{ color: C.g400 }}>precision:</span> <span style={{ color: C.white }}>true</span><br/>
             <span style={{ color: C.g300 }}>{"})"}</span>;
           </div>
         </div>
@@ -655,7 +632,6 @@ export default function Brandbook() {
         <Title>Línea, no relleno.</Title>
         <Body>Trazos de 1.5px con terminaciones redondeadas. Los íconos operan a 24×24px y se escalan proporcionalmente. Sin rellenos sólidos, sin decoración.</Body>
         {(() => {
-          const size = useWindowSize();
           const cols = size.isMobile ? 2 : 4;
           return (
             <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 12, maxWidth: 700, marginBottom: 24 }}>
@@ -665,14 +641,13 @@ export default function Brandbook() {
                   onMouseEnter={e => e.currentTarget.style.borderColor = C.black}
                   onMouseLeave={e => e.currentTarget.style.borderColor = C.g100}>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={C.black} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ic.paths }} />
-                  <div style={{ fontFamily: F.mono, fontSize: 9, color: C.g400, letterSpacing: "0.05em" }}>{ic.name}</div>
+                  <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, letterSpacing: "0.05em" }}>{ic.name}</div>
                 </div>
               ))}
             </div>
           );
         })()}
         {(() => {
-          const size = useWindowSize();
           return (
             <div style={{ display: "flex", flexDirection: size.isMobile ? "column" : "row", gap: 12, maxWidth: 700, marginBottom: 40 }}>
               <DlBtn label="Descargar todos los assets" onClick={dlAll} />
@@ -682,7 +657,6 @@ export default function Brandbook() {
           );
         })()}
         {(() => {
-          const size = useWindowSize();
           return (
             <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(3, 1fr)", gap: size.isMobile ? 12 : 16, maxWidth: 700 }}>
               {[
@@ -705,30 +679,30 @@ export default function Brandbook() {
         <Label>08 — Layout & Grid</Label>
         <Title>Espacio como herramienta.</Title>
         <Body>El sistema de layout prioriza el espacio negativo. Grid de 12 columnas, gutters de 24px, márgenes de 64px. Ritmo vertical basado en módulo de 8px.</Body>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 24, marginBottom: 40 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(2, 1fr)", gap: 24, marginBottom: 40 }}>
           <div style={{ padding: "32px", background: C.off, borderRadius: 14, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Grid base</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 16 }}>Grid base</div>
             <div style={{ display: "flex", gap: 4, marginBottom: 16 }}>
               {Array.from({ length: 12 }).map((_, i) => (
                 <div key={i} style={{ flex: 1, height: 48, background: `${C.accent}11`, borderRadius: 3, border: `1px solid ${C.accent}22` }} />
               ))}
             </div>
             <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g400 }}>12 columnas</span>
-              <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g400 }}>Gutter: 24px</span>
+              <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>12 columnas</span>
+              <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>Gutter: 24px</span>
             </div>
           </div>
           <div style={{ padding: "32px", background: C.off, borderRadius: 14, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Ritmo vertical</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 16 }}>Ritmo vertical</div>
             {[8, 16, 24, 32, 48, 64].map(v => (
               <div key={v} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
                 <div style={{ width: v, height: 8, background: C.black, borderRadius: 2, opacity: 0.15 + (v / 100) }} />
-                <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g400 }}>{v}px</span>
+                <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{v}px</span>
               </div>
             ))}
           </div>
         </div>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 12 }}>
           {[
             { t: "Border radius", v: "8px base · 12px cards · 16px hero" },
             { t: "Márgenes", v: "64px desktop · 24px mobile" },
@@ -745,10 +719,10 @@ export default function Brandbook() {
 
       {/* 09 — PHOTOGRAPHY */}
       <Sec bg={C.black} id="s9">
-        <Label color={C.steel}>09 — Dirección fotográfica</Label>
+        <Label color={C.g400}>09 — Dirección fotográfica</Label>
         <Title color={C.white}>Lo real, no lo aspiracional.</Title>
         <Body mw={520}><span style={{ color: C.g400 }}>Sanznova no usa stock genérico. Las imágenes muestran tecnología en contexto real: pantallas con interfaces, espacios de trabajo operativos, infraestructura física y digital.</span></Body>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 16 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(3, 1fr)", gap: 16 }}>
           {[
             { t: "Tono", d: "Desaturado, contraste controlado. Blanco y negro o color mínimo." },
             { t: "Sujetos", d: "Pantallas, código, servidores, arquitectura, manos trabajando. Nunca rostros como foco." },
@@ -759,7 +733,7 @@ export default function Brandbook() {
           ].map(p => (
             <div key={p.t} style={{ padding: size.isMobile ? "16px 12px" : "24px 20px", background: C.dark, borderRadius: 12, border: `1px solid ${C.charcoal}` }}>
               <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.white, marginBottom: 6 }}>{p.t}</div>
-              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.55, fontWeight: 300 }}>{p.d}</div>
+              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g300, lineHeight: 1.55, fontWeight: 300 }}>{p.d}</div>
             </div>
           ))}
         </div>
@@ -769,7 +743,7 @@ export default function Brandbook() {
       <Sec bg={C.off} id="s10">
         <Label>10 — Voz de marca</Label>
         <Title>Lo que decimos y<br/>cómo lo decimos.</Title>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 40, maxWidth: 850 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: 16, marginBottom: 40, maxWidth: 850 }}>
           {[
             { p: "Precisos, no verbosos", y: "Automatizamos tu operación en 4 semanas.", n: "Ofrecemos servicios integrales de transformación digital que abarcan múltiples áreas." },
             { p: "Técnicos, no crípticos", y: "Conectamos tu CRM con WhatsApp vía API para cerrar en automático.", n: "Implementamos soluciones de middleware omnicanal con endpoints RESTful." },
@@ -779,26 +753,26 @@ export default function Brandbook() {
             <div key={v.p} style={{ padding: "24px 22px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}` }}>
               <div style={{ fontFamily: F.sans, fontSize: 14, fontWeight: 600, color: C.black, marginBottom: 14 }}>{v.p}</div>
               <div style={{ marginBottom: 10 }}>
-                <div style={{ fontFamily: F.mono, fontSize: 9, color: C.success, letterSpacing: "0.1em", marginBottom: 3 }}>✓ SÍ</div>
+                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.success, letterSpacing: "0.1em", marginBottom: 3 }}>✓ SÍ</div>
                 <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.5, fontWeight: 300 }}>{v.y}</div>
               </div>
               <div>
-                <div style={{ fontFamily: F.mono, fontSize: 9, color: C.error, letterSpacing: "0.1em", marginBottom: 3 }}>✕ NO</div>
-                <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g300, lineHeight: 1.5, fontWeight: 300 }}>{v.n}</div>
+                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.error, letterSpacing: "0.1em", marginBottom: 3 }}>✕ NO</div>
+                <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.5, fontWeight: 300 }}>{v.n}</div>
               </div>
             </div>
           ))}
         </div>
         <div style={{ padding: "28px 28px", background: C.white, borderRadius: 14, border: `1px solid ${C.g100}`, maxWidth: 850 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 14 }}>Atributos de personalidad</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 24 }}>
+          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Atributos de personalidad</div>
+          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(5, 1fr)", gap: 24 }}>
             {[
               { a: "Inteligente", v: 90 }, { a: "Minimalista", v: 95 }, { a: "Técnico", v: 80 }, { a: "Premium", v: 85 }, { a: "Accesible", v: 60 },
             ].map(m => (
               <div key={m.a}>
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
                   <span style={{ fontFamily: F.sans, fontSize: 11, fontWeight: 500, color: C.black }}>{m.a}</span>
-                  <span style={{ fontFamily: F.mono, fontSize: 9, color: C.g400 }}>{m.v}%</span>
+                  <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{m.v}%</span>
                 </div>
                 <div style={{ height: 3, background: C.g100, borderRadius: 2 }}>
                   <div style={{ height: 3, background: C.black, borderRadius: 2, width: `${m.v}%` }} />
@@ -813,25 +787,25 @@ export default function Brandbook() {
       <Sec bg={C.white} id="s11">
         <Label>11 — Papelería corporativa</Label>
         <Title>Sistema de identidad<br/>corporativa.</Title>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginBottom: 24 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: 24, marginBottom: 24 }}>
           {/* Cara negra */}
-          <div style={{ background: C.charcoal, borderRadius: 14, padding: "28px 32px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", minHeight: 220, aspectRatio: "3.5/2" }}>
+          <div style={{ background: C.charcoal, borderRadius: 14, padding: "28px 32px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", minHeight: size.isMobile ? 0 : 220, boxSizing: "border-box", aspectRatio: "3.5/2" }}>
             <div style={{ display: "flex", justifyContent: "center", width: "100%", paddingTop: 4 }}>
               <Logo size={48} variant="light" wordmark={false} />
             </div>
             <div style={{ width: "100%" }}>
               <div style={{ fontFamily: F.sans, fontSize: 15, fontWeight: 500, color: C.white }}>Bryan Sanz</div>
-              <div style={{ fontFamily: F.mono, fontSize: 9, color: C.g500, letterSpacing: "0.1em", marginTop: 3 }}>FOUNDER & CEO</div>
-              <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g500, marginTop: 10 }}>b@sanznova.com</div>
-              <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g500, marginTop: 2 }}>+52 55 6453 2868</div>
+              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, letterSpacing: "0.1em", marginTop: 3 }}>FOUNDER & CEO</div>
+              <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g300, marginTop: 10 }}>b@sanznova.com</div>
+              <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g300, marginTop: 2 }}>+52 55 6453 2868</div>
             </div>
           </div>
           {/* Cara blanca — logo completo centrado */}
-          <div style={{ background: C.white, borderRadius: 14, padding: 40, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", border: `1px solid ${C.g100}`, aspectRatio: "3.5/2" }}>
+          <div style={{ background: C.white, borderRadius: 14, padding: 40, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", border: `1px solid ${C.g100}`, aspectRatio: "3.5/2" }}>
             <Logo size={80} variant="dark" wordmark={true} />
           </div>
           <div style={{ gridColumn: "1 / -1", background: C.white, borderRadius: 14, padding: "32px 40px", border: `1px solid ${C.g100}`, minHeight: 320 }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 24 }}>Hoja membretada — A4</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 24 }}>Hoja membretada — A4</div>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 40 }}>
               <Logo size={64} variant="dark" />
               <div style={{ textAlign: "right" }}>
@@ -841,15 +815,15 @@ export default function Brandbook() {
               </div>
             </div>
             <div style={{ maxWidth: 480 }}>
-              <div style={{ fontFamily: F.sans, fontSize: 13, color: C.g400, marginBottom: 16 }}>15 de mayo, 2026</div>
+              <div style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, marginBottom: 16 }}>15 de mayo, 2026</div>
               <div style={{ fontFamily: F.sans, fontSize: 13, color: C.black, marginBottom: 8, fontWeight: 500 }}>Estimado equipo de [Cliente],</div>
               <div style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, lineHeight: 1.7, fontWeight: 300 }}>
                 Adjunto encontrarán la propuesta técnica para la implementación del sistema de automatización. El documento detalla la arquitectura, cronograma y inversión requerida.
               </div>
             </div>
             <div style={{ borderTop: `1px solid ${C.g100}`, marginTop: 40, paddingTop: 16, display: "flex", justifyContent: "space-between" }}>
-              <div style={{ fontFamily: F.mono, fontSize: 9, color: C.g400 }}>SANZNOVA · RFC: XXXX000000XX0</div>
-              <div style={{ fontFamily: F.mono, fontSize: 9, color: C.g400 }}>CDMX, MÉXICO</div>
+              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>SANZNOVA · RFC: XXXX000000XX0</div>
+              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>CDMX, MÉXICO</div>
             </div>
           </div>
         </div>
@@ -861,41 +835,41 @@ export default function Brandbook() {
               <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g500 }}>Ciudad de México, MX 06600</div>
             </div>
           </div>
-          <div style={{ fontFamily: F.mono, fontSize: 9, color: C.g400, letterSpacing: "0.1em" }}>SOBRE CORPORATIVO — #10</div>
+          <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, letterSpacing: "0.1em" }}>SOBRE CORPORATIVO — #10</div>
         </div>
       </Sec>
 
       {/* 12 — DIGITAL */}
       <Sec bg={C.black} id="s12">
-        <Label color={C.steel}>12 — Aplicaciones digitales</Label>
+        <Label color={C.g400}>12 — Aplicaciones digitales</Label>
         <Title color={C.white}>La marca en pantalla.</Title>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24, marginTop: 8 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: 24, marginTop: 8 }}>
           <div style={{ background: C.dark, borderRadius: 14, padding: "28px 32px" }}>
-            <div style={{ fontFamily: F.mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: C.steel, marginBottom: 16 }}>Firma de correo</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Firma de correo</div>
             <div style={{ display: "flex", alignItems: "center", gap: 20, padding: "16px 0", borderTop: `1px solid ${C.charcoal}` }}>
               <Logo size={36} variant="light" wordmark={false} />
               <div style={{ width: 1, height: 52, background: C.charcoal }} />
               <div>
                 <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 500, color: C.white }}>Bryan Sanz</div>
-                <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g500, marginTop: 2 }}>Founder & CEO — Sanznova</div>
-                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 6 }}>b@sanznova.com · sanznova.com</div>
-                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 3 }}>+52 55 6453 2868</div>
+                <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g300, marginTop: 2 }}>Founder & CEO — Sanznova</div>
+                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, marginTop: 6 }}>b@sanznova.com · sanznova.com</div>
+                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, marginTop: 3 }}>+52 55 6453 2868</div>
               </div>
             </div>
           </div>
           <div style={{ background: C.dark, borderRadius: 14, padding: "28px 32px" }}>
-            <div style={{ fontFamily: F.mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: C.steel, marginBottom: 16 }}>Favicon & App Icon</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Favicon & App Icon</div>
             <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 8 }}>
               {[48, 32, 16].map(s => (
                 <div key={s} style={{ width: s, height: s, background: C.black, borderRadius: s > 24 ? 10 : s > 16 ? 6 : 3, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.charcoal}` }}>
                   <Logo size={s * 0.7} variant="light" wordmark={false} />
                 </div>
               ))}
-              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginLeft: 8 }}>48 · 32 · 16px</div>
+              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, marginLeft: 8 }}>48 · 32 · 16px</div>
             </div>
           </div>
           <div style={{ background: C.dark, borderRadius: 14, padding: "28px 32px" }}>
-            <div style={{ fontFamily: F.mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: C.steel, marginBottom: 16 }}>Avatar redes sociales</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Avatar redes sociales</div>
             <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
               <div style={{ width: 64, height: 64, borderRadius: 32, background: C.black, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${C.charcoal}` }}>
                 <Logo size={36} variant="light" wordmark={false} />
@@ -903,16 +877,16 @@ export default function Brandbook() {
               <div style={{ width: 48, height: 48, borderRadius: 10, background: C.black, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.charcoal}` }}>
                 <Logo size={28} variant="light" wordmark={false} />
               </div>
-              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>Circular + Rounded</div>
+              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300 }}>Circular + Rounded</div>
             </div>
           </div>
           <div style={{ background: C.dark, borderRadius: 14, padding: "28px 32px" }}>
-            <div style={{ fontFamily: F.mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: C.steel, marginBottom: 16 }}>Template OG Image</div>
+            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Template OG Image</div>
             <div style={{ background: C.black, borderRadius: 8, padding: "20px 24px", aspectRatio: "1.91/1", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
               <Logo size={28} variant="light" wordmark={false} />
               <div>
                 <div style={{ fontFamily: F.serif, fontSize: 16, fontStyle: "italic", color: C.white, lineHeight: 1.3, marginBottom: 6 }}>Infraestructura que escala.</div>
-                <div style={{ fontFamily: F.mono, fontSize: 8, color: C.g500, letterSpacing: "0.1em" }}>SANZNOVA.COM</div>
+                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, letterSpacing: "0.1em" }}>SANZNOVA.COM</div>
               </div>
             </div>
           </div>
@@ -924,7 +898,7 @@ export default function Brandbook() {
         <Label>13 — Motion & Animación</Label>
         <Title>Movimiento con<br/>propósito.</Title>
         <Body>Toda animación tiene un objetivo funcional: guiar atención, confirmar acciones o revelar contenido. Nunca decorativa, nunca gratuita.</Body>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: 20, maxWidth: 800 }}>
+        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(2, 1fr)", gap: 20, maxWidth: 800 }}>
           {[
             { t: "Easing", v: "cubic-bezier(0.16, 1, 0.3, 1)", d: "Ease-out exponencial. Rápido al inicio, desaceleración suave." },
             { t: "Duración", v: "200ms micro · 350ms medio · 500ms page", d: "Micro-interacciones rápidas. Transiciones de página controladas. Nunca más de 600ms." },
@@ -939,7 +913,7 @@ export default function Brandbook() {
           ))}
         </div>
         <div style={{ marginTop: 24, padding: "20px 24px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}`, maxWidth: 800 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 10 }}>Principio rector</div>
+          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 10 }}>Principio rector</div>
           <div style={{ fontFamily: F.serif, fontSize: 22, fontStyle: "italic", color: C.black, lineHeight: 1.35 }}>"Si el usuario no nota la animación conscientemente, está bien ejecutada."</div>
         </div>
       </Sec>
@@ -988,7 +962,7 @@ export default function Brandbook() {
                 </div>
                 <div style={{ textAlign: "center" }}>
                   <div style={{ fontFamily: F.sans, fontSize: size.isMobile ? 10 : 11, fontWeight: 500, color: C.black }}>↓ {item.name}</div>
-                  <div style={{ fontFamily: F.mono, fontSize: 8, color: C.g400, marginTop: 2 }}>SVG · Escalable</div>
+                  <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 2 }}>SVG · Escalable</div>
                 </div>
               </div>
             ))}
@@ -1039,8 +1013,8 @@ export default function Brandbook() {
                   />
                 </div>
                 <div style={{ textAlign: "center", width: "100%" }}>
-                  <div style={{ fontFamily: F.sans, fontSize: size.isMobile ? 9 : 11, fontWeight: 500, color: C.black }}>↓ {f.size}</div>
-                  <div style={{ fontFamily: F.mono, fontSize: 8, color: C.g400, marginTop: 2 }}>SVG</div>
+                  <div style={{ fontFamily: F.sans, fontSize: size.isMobile ? 10 : 11, fontWeight: 500, color: C.black }}>↓ {f.size}</div>
+                  <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 2 }}>SVG</div>
                 </div>
               </div>
             ))}
@@ -1081,7 +1055,7 @@ export default function Brandbook() {
                 }}
               >
                 <div style={{ fontFamily: F.sans, fontSize: 12, fontWeight: 600, color: C.black, marginBottom: 6 }}>↓ {item.title}</div>
-                <div style={{ fontFamily: F.mono, fontSize: 9, color: C.g400 }}>{item.desc}</div>
+                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{item.desc}</div>
               </button>
             ))}
           </div>
@@ -1090,7 +1064,7 @@ export default function Brandbook() {
         {/* ICONS */}
         <div style={{ marginBottom: 56 }}>
           <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.black, marginBottom: 20 }}>Íconos (8 íconos)</div>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 12, marginBottom: 20 }}>
+          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 12, marginBottom: 20 }}>
             {ICONS.map((ic) => (
               <button
                 key={ic.name}
@@ -1115,7 +1089,7 @@ export default function Brandbook() {
                 }}
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={C.black} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ic.paths }} />
-                <div style={{ fontFamily: F.mono, fontSize: 8, color: C.g400 }}>↓ {ic.name}</div>
+                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>↓ {ic.name}</div>
               </button>
             ))}
           </div>
@@ -1126,7 +1100,6 @@ export default function Brandbook() {
         <div>
           <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.black, marginBottom: 20 }}>Paleta de Color</div>
           {(() => {
-            const size = useWindowSize();
             const cols = size.isMobile ? 2 : 5;
             return (
               <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 12 }}>
@@ -1154,7 +1127,7 @@ export default function Brandbook() {
                   >
                     <div style={{ width: "100%", height: 48, background: col.color, borderRadius: 6, marginBottom: 8, border: col.color === C.white ? `1px solid ${C.g100}` : "none" }} />
                     <div style={{ fontFamily: F.sans, fontSize: 10, fontWeight: 500, color: C.black, marginBottom: 2 }}>{col.name}</div>
-                    <div style={{ fontFamily: F.mono, fontSize: 8, color: C.g400 }}>{col.hex}</div>
+                    <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{col.hex}</div>
                   </div>
                 ))}
               </div>
@@ -1170,7 +1143,7 @@ export default function Brandbook() {
           <div style={{ fontFamily: F.serif, fontSize: "clamp(28px, 4vw, 44px)", fontStyle: "italic", color: C.white, marginTop: 48, marginBottom: 16, lineHeight: 1.25 }}>
             La marca es la base.<br/>La base hace posible todo lo demás.
           </div>
-          <div style={{ fontFamily: F.sans, fontSize: 14, color: C.g500, fontWeight: 300, maxWidth: 440, lineHeight: 1.7, marginBottom: 48 }}>
+          <div style={{ fontFamily: F.sans, fontSize: 14, color: C.g300, fontWeight: 300, maxWidth: 440, lineHeight: 1.7, marginBottom: 48 }}>
             Este documento es la referencia definitiva para la aplicación de la identidad visual de Sanznova en todos los puntos de contacto.
           </div>
           <div style={{ display: "flex", gap: size.isMobile ? 16 : 32, flexWrap: "wrap", justifyContent: size.isMobile ? "center" : "flex-start" }}>
@@ -1180,7 +1153,7 @@ export default function Brandbook() {
               { l: "Versión", v: "1.0 — Mayo 2026" },
             ].map(c => (
               <div key={c.l}>
-                <div style={{ fontFamily: F.mono, fontSize: 9, letterSpacing: "0.12em", textTransform: "uppercase", color: C.steel, marginBottom: 4 }}>{c.l}</div>
+                <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 4 }}>{c.l}</div>
                 <div style={{ fontFamily: F.sans, fontSize: 13, color: C.g400 }}>{c.v}</div>
               </div>
             ))}
@@ -1192,8 +1165,8 @@ export default function Brandbook() {
 
       {/* FOOTER */}
       <div style={{ padding: size.isMobile ? "20px 16px" : "32px 64px", background: C.black, borderTop: `1px solid ${C.charcoal}`, display: "flex", flexDirection: size.isMobile ? "column" : "row", justifyContent: size.isMobile ? "center" : "space-between", alignItems: "center", gap: size.isMobile ? 12 : 0, textAlign: size.isMobile ? "center" : "left", boxSizing: "border-box" }}>
-        <div style={{ fontFamily: F.mono, fontSize: 8, color: C.steel, letterSpacing: "0.1em" }}>© 2026 SANZNOVA. TODOS LOS DERECHOS RESERVADOS.</div>
-        <div style={{ fontFamily: F.mono, fontSize: 8, color: C.steel, letterSpacing: "0.1em" }}>DOCUMENTO CONFIDENCIAL — USO INTERNO</div>
+        <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g400, letterSpacing: "0.1em" }}>© 2026 SANZNOVA. TODOS LOS DERECHOS RESERVADOS.</div>
+        <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g400, letterSpacing: "0.1em" }}>DOCUMENTO CONFIDENCIAL — USO INTERNO</div>
       </div>
     </div>
   );
