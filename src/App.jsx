@@ -1,1173 +1,430 @@
-import { useState, useEffect } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AI, BARS, C, ICONS, LOGO_FILES, PIECE_FILES, TOKENS, appIcon, crop, iconSVG, logo, markSVG,
+  pattern, pieces, savePNG, saveSVG, saveText, saveZip, uri, wordmark,
+} from "./brand/assets.js";
 
-/* ─── RESPONSIVE HOOK ─── */
-function useWindowSize() {
-  const [size, setSize] = useState({ width: 0, height: 0, isMobile: false });
-  useEffect(() => {
-    function handleResize() {
-      const width = window.innerWidth;
-      setSize({ width, height: window.innerHeight, isMobile: width < 768 });
-    }
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-  return size;
-}
-
-/* ─── DESIGN TOKENS ─── */
-const C = {
-  black: "#0A0A0A", dark: "#141414", charcoal: "#1E1E1E", graphite: "#2A2A2A",
-  steel: "#3D3D3D", g600: "#525252", g500: "#6B6B6B", g400: "#8A8A8A",
-  g300: "#A3A3A3", g200: "#D4D4D4", g100: "#E8E8E8", light: "#F5F5F5",
-  off: "#FAFAFA", white: "#FFFFFF", accent: "#0066FF",
-  success: "#22C55E", error: "#EF4444", warning: "#F59E0B",
-};
-const F = {
-  serif: "'Instrument Serif', Georgia, serif",
-  sans: "'Plus Jakarta Sans', system-ui, sans-serif",
-  mono: "'JetBrains Mono', 'SF Mono', monospace",
-};
-
-function logoSVG(variant = "dark", wordmark = true) {
-  const fg = variant === "dark" ? C.black : C.white;
-  const fg2 = variant === "dark" ? C.g500 : "rgba(255,255,255,0.5)";
-  const h = wordmark ? 320 : 200;
-  const w = wordmark ? 560 : 200;
-  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" fill="none"><rect width="${w}" height="${h}" fill="${variant === 'dark' ? C.white : C.black}"/><g><rect x="74" y="38" width="90" height="13" rx="3.5" fill="${fg}"/><rect x="74" y="38" width="13" height="62" rx="3.5" fill="${fg}"/><rect x="113" y="100" width="13" height="62" rx="3.5" fill="${fg}"/><rect x="36" y="149" width="90" height="13" rx="3.5" fill="${fg}"/><circle cx="100" cy="100" r="3" stroke="${fg}" stroke-width="1.5" fill="none" opacity="0.25"/><circle cx="160.5" cy="44.5" r="2.5" fill="${fg}" opacity="0.3"/><circle cx="39.5" cy="155.5" r="2.5" fill="${fg}" opacity="0.3"/></g>${wordmark ? `<g transform="translate(200, 120)"><text x="0" y="0" font-family="Plus Jakarta Sans, system-ui, sans-serif" font-size="48" font-weight="500" letter-spacing="0.18em" fill="${fg}">SANZNOVA</text><text x="0" y="24" font-family="JetBrains Mono, SF Mono, monospace" font-size="10" letter-spacing="0.25em" fill="${fg2}">SOFTWARE &amp; INFRASTRUCTURE</text></g>` : ''}</svg>`;
-}
-
-function faviconSVG(size = 64) {
-  return `<svg width="${size}" height="${size}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="none"><rect x="74" y="38" width="90" height="13" rx="3.5" fill="#0A0A0A"/><rect x="74" y="38" width="13" height="62" rx="3.5" fill="#0A0A0A"/><rect x="113" y="100" width="13" height="62" rx="3.5" fill="#0A0A0A"/><rect x="36" y="149" width="90" height="13" rx="3.5" fill="#0A0A0A"/><circle cx="100" cy="100" r="3" stroke="#0A0A0A" stroke-width="1.5" fill="none" opacity="0.25"/><circle cx="160.5" cy="44.5" r="2.5" fill="#0A0A0A" opacity="0.3"/><circle cx="39.5" cy="155.5" r="2.5" fill="#0A0A0A" opacity="0.3"/></svg>`;
-}
-
-function dl(name, content) {
-  const b = new Blob([content], { type: "image/svg+xml" });
-  const u = URL.createObjectURL(b);
-  const a = document.createElement("a");
-  a.href = u; a.download = name;
-  document.body.appendChild(a); a.click();
-  document.body.removeChild(a); URL.revokeObjectURL(u);
-}
-
-const ICONS = [
-  { name: "clock", paths: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/>' },
-  { name: "grid", paths: '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18M3 9h18"/>' },
-  { name: "list", paths: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
-  { name: "check", paths: '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>' },
-  { name: "plus", paths: '<path d="M12 3v18M3 12h18"/>' },
-  { name: "refresh", paths: '<path d="M21 12a9 9 0 11-4-7.5"/><path d="M21 3v5h-5"/>' },
-  { name: "close", paths: '<path d="M4 4l16 16M20 4L4 20"/>' },
-  { name: "arrow", paths: '<path d="M5 12h14M12 5l7 7-7 7"/>' },
+const NAV = [
+  ["portada", "Portada"], ["esencia", "Esencia"], ["valores", "Valores"], ["logo", "Logotipo"], ["uso", "Uso incorrecto"],
+  ["sistema", "Sistema gráfico"], ["color", "Color"], ["tipografia", "Tipografía"], ["iconos", "Iconografía"], ["layout", "Layout"],
+  ["foto", "Fotografía"], ["voz", "Voz"], ["papeleria", "Papelería"], ["digital", "Digital"], ["motion", "Motion"], ["descargas", "Descargas"],
 ];
 
-function iconSVG(paths, color = "#0A0A0A") {
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">
-  ${paths}
-</svg>`;
+/* ─── Piezas compartidas ─── */
+const Img = ({ svg, alt = "", ...p }) => <img src={uri(svg)} alt={alt} {...p} />;
+const Mark = ({ color = "currentColor", nodes = true, className = "" }) => (
+  <svg className={`mark ${className}`} viewBox="32 34 136 132" fill="none" aria-hidden="true" dangerouslySetInnerHTML={{ __html: markSVG(color, nodes) }} />
+);
+const Sec = ({ id, tone = "white", title, intro, children, className = "" }) => (
+  <section id={id} className={`sec ${tone} ${className}`}>
+    {title && <header className="head"><h2>{title}</h2>{intro && <p className="intro">{intro}</p>}</header>}
+    {children}
+  </section>
+);
+function Action({ children, done = "Listo", run, solid }) {
+  const [st, setSt] = useState("");
+  const go = async () => {
+    setSt("…");
+    try { await run(); setSt(done); } catch { setSt("No se pudo, intenta de nuevo"); }
+    setTimeout(() => setSt(""), 1800);
+  };
+  return <button className={solid ? "btn solid" : "btn"} onClick={go} aria-live="polite">{st || children}</button>;
 }
+const Frame = ({ children, className = "" }) => <div className={`frame ${className}`}>{children}</div>;
 
-function dlAll() {
-  // Download all icons + logos as individual files with slight delay
-  const items = [
-    ...ICONS.map(ic => ({ name: `sanznova-icon-${ic.name}.svg`, content: iconSVG(ic.paths) })),
-    { name: "sanznova-logo-dark.svg", content: logoSVG("dark", true) },
-    { name: "sanznova-logo-light.svg", content: logoSVG("light", true) },
-    { name: "sanznova-isotipo-dark.svg", content: logoSVG("dark", false) },
-    { name: "sanznova-isotipo-light.svg", content: logoSVG("light", false) },
-  ];
-  items.forEach((item, i) => {
-    setTimeout(() => dl(item.name, item.content), i * 200);
-  });
-}
-
-// ─── CANVA-READY ASSET GENERATORS ───
-// Generate business card SVG
-async function dlBusinessCardDarkPNG() {
-  // Cara negra — logo centrado arriba, texto izquierda abajo
-  // Isotipo: 200x200 viewBox, scaled 0.7 = 140x140. Centrado en 1050: x offset = (1050 - 140) / 2 = 455. Top padding 50.
-  const dark = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="1050" height="600" viewBox="0 0 1050 600" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1050" height="600" fill="#141414" rx="32"/>
-  <g transform="translate(455, 50) scale(0.7)">
-    <rect x="74" y="38" width="90" height="13" rx="3.5" fill="#FFFFFF"/>
-    <rect x="74" y="38" width="13" height="62" rx="3.5" fill="#FFFFFF"/>
-    <rect x="113" y="100" width="13" height="62" rx="3.5" fill="#FFFFFF"/>
-    <rect x="36" y="149" width="90" height="13" rx="3.5" fill="#FFFFFF"/>
-    <circle cx="100" cy="100" r="3" stroke="#FFFFFF" stroke-width="1.5" fill="none" opacity="0.25"/>
-    <circle cx="160.5" cy="44.5" r="2.5" fill="#FFFFFF" opacity="0.3"/>
-    <circle cx="39.5" cy="155.5" r="2.5" fill="#FFFFFF" opacity="0.3"/>
-  </g>
-  <text x="64" y="390" font-family="Arial, sans-serif" font-size="36" font-weight="600" fill="#FFFFFF">Bryan Sanz</text>
-  <text x="64" y="426" font-family="monospace" font-size="17" fill="#6B6B6B" letter-spacing="3">FOUNDER &amp; CEO</text>
-  <text x="64" y="472" font-family="Arial, sans-serif" font-size="20" fill="#525252">b@sanznova.com</text>
-  <text x="64" y="506" font-family="Arial, sans-serif" font-size="20" fill="#525252">+52 55 6453 2868</text>
-</svg>`;
-
-  // Cara blanca — logo completo (isotipo + wordmark) centrado
-  const light = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="1050" height="600" viewBox="0 0 1050 600" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1050" height="600" fill="#FAFAFA" rx="32"/>
-  <rect width="1050" height="600" fill="none" stroke="#E8E8E8" stroke-width="1" rx="32"/>
-  <!-- Isotipo centrado: 200x200 a scale 0.9 = 180x180. x=(1050-180)/2=435, y=140 -->
-  <g transform="translate(435, 140) scale(0.9)">
-    <rect x="74" y="38" width="90" height="13" rx="3.5" fill="#0A0A0A"/>
-    <rect x="74" y="38" width="13" height="62" rx="3.5" fill="#0A0A0A"/>
-    <rect x="113" y="100" width="13" height="62" rx="3.5" fill="#0A0A0A"/>
-    <rect x="36" y="149" width="90" height="13" rx="3.5" fill="#0A0A0A"/>
-    <circle cx="100" cy="100" r="3" stroke="#0A0A0A" stroke-width="1.5" fill="none" opacity="0.25"/>
-    <circle cx="160.5" cy="44.5" r="2.5" fill="#0A0A0A" opacity="0.3"/>
-    <circle cx="39.5" cy="155.5" r="2.5" fill="#0A0A0A" opacity="0.3"/>
-  </g>
-  <!-- Wordmark centrado debajo del isotipo -->
-  <text x="525" y="368" font-family="Arial, sans-serif" font-size="28" font-weight="500" fill="#0A0A0A" text-anchor="middle" letter-spacing="8">SANZNOVA</text>
-  <text x="525" y="396" font-family="monospace" font-size="11" fill="#8A8A8A" text-anchor="middle" letter-spacing="4">SOFTWARE &amp; INFRASTRUCTURE</text>
-</svg>`;
-
-  // Crear ambos links antes de disparar cualquiera
-  const files = [
-    { name: "sanznova-business-card-dark.svg", content: dark },
-    { name: "sanznova-business-card-light.svg", content: light },
-  ];
-  const links = files.map(f => {
-    const b = new Blob([f.content], { type: "image/svg+xml" });
-    const u = URL.createObjectURL(b);
-    const a = document.createElement("a");
-    a.href = u; a.download = f.name;
-    document.body.appendChild(a);
-    return { a, u };
-  });
-  links[0].a.click();
-  links[1].a.click();
-  links.forEach(({ a, u }) => { document.body.removeChild(a); URL.revokeObjectURL(u); });
-}
-
-async function dlEmailSignaturePNG() {
-  const sig = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="650" height="170" viewBox="0 0 650 170" xmlns="http://www.w3.org/2000/svg">
-  <rect width="650" height="170" fill="#0A0A0A"/>
-  <g transform="translate(20, 35) scale(0.5)">
-    <rect x="74" y="38" width="90" height="13" rx="3.5" fill="#FFFFFF"/>
-    <rect x="74" y="38" width="13" height="62" rx="3.5" fill="#FFFFFF"/>
-    <rect x="113" y="100" width="13" height="62" rx="3.5" fill="#FFFFFF"/>
-    <rect x="36" y="149" width="90" height="13" rx="3.5" fill="#FFFFFF"/>
-    <circle cx="100" cy="100" r="3" stroke="#FFFFFF" stroke-width="1.5" fill="none" opacity="0.25"/>
-    <circle cx="160.5" cy="44.5" r="2.5" fill="#FFFFFF" opacity="0.3"/>
-    <circle cx="39.5" cy="155.5" r="2.5" fill="#FFFFFF" opacity="0.3"/>
-  </g>
-  <line x1="140" y1="20" x2="140" y2="150" stroke="#2A2A2A" stroke-width="1"/>
-  <text x="162" y="52" font-family="Arial, sans-serif" font-size="18" font-weight="600" fill="#FFFFFF">Bryan Sanz</text>
-  <text x="162" y="76" font-family="Arial, sans-serif" font-size="13" fill="#6B6B6B">Founder &amp; CEO — Sanznova</text>
-  <text x="162" y="108" font-family="monospace" font-size="12" fill="#525252">b@sanznova.com · sanznova.com</text>
-  <text x="162" y="130" font-family="monospace" font-size="12" fill="#525252">+52 55 6453 2868</text>
-</svg>`;
-  dl("sanznova-email-signature.svg", sig);
-}
-
-async function dlSocialAvatar() {
-  const avatar = `<?xml version="1.0" encoding="UTF-8"?>
-<svg width="1200" height="1200" viewBox="0 0 1200 1200" xmlns="http://www.w3.org/2000/svg">
-  <rect width="1200" height="1200" fill="#0A0A0A"/>
-  <g transform="translate(300, 300) scale(3)">
-    <svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect x="74" y="38" width="90" height="13" rx="3.5" fill="#FFFFFF"/>
-      <rect x="74" y="38" width="13" height="62" rx="3.5" fill="#FFFFFF"/>
-      <rect x="113" y="100" width="13" height="62" rx="3.5" fill="#FFFFFF"/>
-      <rect x="36" y="149" width="90" height="13" rx="3.5" fill="#FFFFFF"/>
-      <circle cx="100" cy="100" r="3" stroke="#FFFFFF" stroke-width="1.5" fill="none" opacity="0.25"/>
-      <circle cx="160.5" cy="44.5" r="2.5" fill="#FFFFFF" opacity="0.3"/>
-      <circle cx="39.5" cy="155.5" r="2.5" fill="#FFFFFF" opacity="0.3"/>
-    </svg>
-  </g>
-</svg>`;
-  dl("sanznova-avatar-social-1200x1200.svg", avatar);
-}
-
-/* ─── SHARED COMPONENTS ─── */
-function Logo({ size = 200, wordmark = true, variant = "dark" }) {
-  const fg = variant === "dark" ? C.black : C.white;
-  const fg2 = variant === "dark" ? C.g500 : "rgba(255,255,255,0.5)";
+/* ─── Navegación ─── */
+function Nav() {
+  const [open, setOpen] = useState(false);
+  const [cur, setCur] = useState("Portada");
+  const [dark, setDark] = useState(true);
+  useEffect(() => {
+    const on = () => {
+      let at = NAV[0], el = null;
+      for (const n of NAV) { const e = document.getElementById(n[0]); if (e && e.getBoundingClientRect().top <= 80) { at = n; el = e; } }
+      setCur(at[1]); setDark(!el || el.classList.contains("black"));
+    };
+    on(); addEventListener("scroll", on, { passive: true });
+    return () => removeEventListener("scroll", on);
+  }, []);
+  useEffect(() => {
+    document.body.style.overflow = open ? "hidden" : "";
+    const esc = e => e.key === "Escape" && setOpen(false);
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [open]);
   return (
-    <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: size * 0.15 }}>
-      <svg width={size} height={size} viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <rect x="74" y="38" width="90" height="13" rx="3.5" fill={fg} />
-        <rect x="74" y="38" width="13" height="62" rx="3.5" fill={fg} />
-        <rect x="113" y="100" width="13" height="62" rx="3.5" fill={fg} />
-        <rect x="36" y="149" width="90" height="13" rx="3.5" fill={fg} />
-        <circle cx="100" cy="100" r="3" fill="none" stroke={fg} strokeWidth="1.5" opacity="0.25" />
-        <circle cx="160.5" cy="44.5" r="2.5" fill={fg} opacity="0.3" />
-        <circle cx="39.5" cy="155.5" r="2.5" fill={fg} opacity="0.3" />
-      </svg>
-      {wordmark && (
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontFamily: F.sans, fontSize: size * 0.16, fontWeight: 500, letterSpacing: "0.18em", color: fg, textTransform: "uppercase" }}>Sanznova</div>
-          <div style={{ fontFamily: F.mono, fontSize: size * 0.05, fontWeight: 400, letterSpacing: "0.25em", color: fg2, textTransform: "uppercase", marginTop: size * 0.03 }}>Software & Infrastructure</div>
-        </div>
-      )}
+    <>
+      <nav className={open || dark ? "nav on-dark" : "nav"}>
+        <a href="#portada" aria-label="Ir a la portada" onClick={() => setOpen(false)}><Mark nodes={false} /></a>
+        <span className="cur">{open ? "Índice" : cur}</span>
+        <a className="nav-dl" href="#descargas" onClick={() => setOpen(false)}>Descargas</a>
+        <button onClick={() => setOpen(!open)} aria-expanded={open}>{open ? "Cerrar" : "Índice"}</button>
+      </nav>
+      {open && <div className="index">{NAV.map(([id, t]) => <a key={id} href={`#${id}`} onClick={() => setOpen(false)}>{t}</a>)}</div>}
+    </>
+  );
+}
+
+/* ─── Portada ─── */
+const Cover = () => (
+  <section id="portada" className="cover black">
+    <svg className="cover-mark" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+      <g className="guides" stroke={C.white} strokeWidth=".18">
+        {[38, 51, 100, 149, 162].map(y => <path key={y} d={`M-600 ${y}H600`} />)}
+        {[36, 74, 87, 113, 126, 164].map(x => <path key={x} d={`M${x} -400V600`} />)}
+      </g>
+      {BARS.map((b, i) => <rect key={i} className={`bar b${i}`} x={b.x} y={b.y} width={b.w} height={b.h} rx="3.5" fill={C.white} />)}
+      <g className="nodes" fill={C.black}><circle cx="160.5" cy="44.5" r="2.2" /><circle cx="39.5" cy="155.5" r="2.2" /><circle cx="100" cy="100" r="3" fill="none" stroke={C.white} strokeWidth="1" /></g>
+    </svg>
+    <div className="cover-foot">
+      <h1 aria-label="Sanznova">
+        <svg viewBox={`${wordmark.box[0]} ${wordmark.box[1]} ${wordmark.box[2] - wordmark.box[0]} ${wordmark.box[3] - wordmark.box[1]}`}><path d={wordmark.d} fill={C.white} /></svg>
+      </h1>
+      <div className="cover-meta"><span>Guía de marca</span><span>Software &amp; Infrastructure</span><span>Versión 1.1, 2026</span></div>
+    </div>
+  </section>
+);
+
+/* ─── Logotipo ─── */
+const Construction = () => (
+  <svg className="construct" viewBox="0 0 400 236" fill="none" role="img" aria-label="Construcción del isotipo en una retícula de 13 unidades">
+    <g transform="translate(100 18)">
+      <g stroke={C.graphite} strokeWidth=".35">
+        {Array.from({ length: 32 }, (_, i) => <path key={i} d={`M${-103 + i * 13} -18V218`} />)}
+        {Array.from({ length: 19 }, (_, i) => <path key={i} d={`M-100 ${-14 + i * 13}H300`} />)}
+      </g>
+      <g dangerouslySetInnerHTML={{ __html: markSVG(C.white, false) }} />
+      <circle cx="100" cy="100" r="3.4" stroke={C.white} strokeWidth="1" />
+      <circle cx="160" cy="44.5" r="2.2" fill={C.black} /><circle cx="40" cy="155.5" r="2.2" fill={C.black} />
+      <g stroke={C.silver} strokeWidth=".5">
+        <path d="M74 28H164M74 25v6M164 25v6M26 100V162M23 100h6M23 162h6" />
+        <path className="lead-lines" d="M168 44.5H204M108 100H204M44 155.5V178H204" />
+      </g>
+      <g className="ct">
+        <text x="119" y="22" textAnchor="middle">90</text><text x="19" y="133" textAnchor="end">62</text>
+        <g className="names"><text x="209" y="43">Entrada</text><text x="209" y="51" className="dim">llega el problema</text>
+        <text x="209" y="98.5">Inflexión</text><text x="209" y="106.5" className="dim">ocurre la transformación</text>
+        <text x="209" y="176.5">Salida</text><text x="209" y="184.5" className="dim">resultado en automático</text>
+        <text x="-88" y="205" className="dim">Trazo de 13, brazos de 90 y 62</text></g>
+      </g>
+    </g>
+  </svg>
+);
+const VERSIONS = [
+  ["vertical", C.white, C.black, "Vertical sobre Obsidian"], ["vertical", C.black, C.white, "Vertical sobre Snow"],
+  ["horizontal", C.black, C.pearl, "Horizontal sobre Pearl"], ["horizontal", C.white, C.charcoal, "Horizontal sobre Charcoal"],
+];
+const WRONG = [
+  ["No rotar", { transform: "rotate(15deg)" }], ["No estirar", { transform: "scaleX(1.45)" }], ["No comprimir", { transform: "scaleY(.65)" }],
+  ["No agregar sombras", { filter: "drop-shadow(5px 6px 5px rgba(0,0,0,.45))" }], ["No distorsionar", { transform: "skewX(14deg)" }],
+  ["No usar sobre fondos complejos", null],
+];
+
+/* ─── Sistema gráfico ─── */
+function OpenBracket() {
+  const [v, setV] = useState(70);
+  const box = useRef(null);
+  const [sz, setSz] = useState([1200, 560]);
+  useEffect(() => {
+    const ro = new ResizeObserver(([e]) => setSz([e.contentRect.width, e.contentRect.height]));
+    ro.observe(box.current);
+    return () => ro.disconnect();
+  }, []);
+  const [w, h] = sz, k = v / 100, m = w < 700 ? 20 : 56;
+  const s = Math.min(w, h) / 230, mix = (a, b) => a + (b - a) * k;
+  // posición inicial: el isotipo armado al centro; final: las esquinas
+  const ax = mix(w / 2 - 26 * s, m), ay = mix(h / 2 - 62 * s, m);
+  const bx = mix(w / 2 + 26 * s, w - m), by = mix(h / 2 + 62 * s, h - m);
+  const R = (x, y, W, H) => <rect x={x} y={y} width={W * s} height={H * s} rx={3.5 * s} fill={C.white} />;
+  return (
+    <figure className="open">
+      <div ref={box} className="open-stage">
+        <svg width={w} height={h} aria-hidden="true">
+          {R(ax, ay, 90, 13)}{R(ax, ay, 13, 62)}{R(bx - 90 * s, by - 13 * s, 90, 13)}{R(bx - 13 * s, by - 62 * s, 13, 62)}
+        </svg>
+        <p style={{ opacity: Math.max(0, (k - .45) / .3) }}>Todo lo que entra,<br />sale resuelto.</p>
+      </div>
+      <figcaption>
+        <label htmlFor="abrir">Del símbolo al marco</label>
+        <input id="abrir" type="range" min="0" max="100" value={v} onChange={e => setV(+e.target.value)} />
+        <span>Mueve el control: el bracket de arriba abre, el de abajo cierra. Lo que queda en medio es el contenido.</span>
+      </figcaption>
+    </figure>
+  );
+}
+const Opt = ({ on, set, children }) => <button className={on ? "opt on" : "opt"} aria-pressed={on} onClick={set}>{children}</button>;
+function PatternLab() {
+  const [kind, setKind] = useState("flujo");
+  const [scale, setScale] = useState(.7);
+  const [light, setLight] = useState(false);
+  const [active, setActive] = useState(true);
+  const svg = useMemo(() => pattern({ kind, scale, active, fg: light ? C.black : C.white, bg: light ? C.white : C.black }), [kind, scale, light, active]);
+  const name = `sanznova-trama-${kind}`;
+  return (
+    <div className="lab">
+      <Img svg={svg} alt={`Trama ${kind} de Sanznova`} />
+      <div className="lab-bar">
+        <div><Opt on={kind === "flujo"} set={() => setKind("flujo")}>Flujo</Opt><Opt on={kind === "reticula"} set={() => setKind("reticula")}>Retícula</Opt></div>
+        <div><Opt on={!light} set={() => setLight(false)}>Oscura</Opt><Opt on={light} set={() => setLight(true)}>Clara</Opt></div>
+        <Opt on={active} set={() => setActive(!active)}>Línea activa</Opt>
+        <label htmlFor="escala">Escala <input id="escala" type="range" min=".3" max="1.8" step=".05" value={scale} onChange={e => setScale(+e.target.value)} /></label>
+        <div className="end"><Action run={() => saveSVG(name, svg)}>SVG</Action><Action run={() => savePNG(name, svg, 3200)}>PNG</Action></div>
+      </div>
+      <p className="note">En «Flujo», la salida de cada símbolo es la entrada del siguiente. En «Retícula», los módulos se repiten con aire. La línea activa marca un solo recorrido; el resto baja al 16 %.</p>
     </div>
   );
 }
 
-function Sec({ children, bg = C.white, id }) {
-  const size = useWindowSize();
-  const padding = size.isMobile ? "40px 16px" : "80px 64px";
-  return (
-    <section id={id} style={{ minHeight: "100vh", backgroundColor: bg, display: "flex", flexDirection: "column", justifyContent: "center", padding, boxSizing: "border-box", width: "100%" }}>
-      {children}
-    </section>
-  );
-}
-
-function Label({ children, color = C.g500 }) {
-  const size = useWindowSize();
-  return <div style={{ fontFamily: F.mono, fontSize: size.isMobile ? 10 : 11, fontWeight: 500, letterSpacing: "0.2em", textTransform: "uppercase", color, marginBottom: size.isMobile ? 24 : 40 }}>{children}</div>;
-}
-
-function Title({ children, color = C.black }) {
-  const size = useWindowSize();
-  return <h2 style={{ fontFamily: F.serif, fontSize: size.isMobile ? "clamp(24px, 6vw, 32px)" : "clamp(30px, 4.5vw, 48px)", fontWeight: 400, fontStyle: "italic", color, margin: "0 0 20px", lineHeight: 1.15 }}>{children}</h2>;
-}
-
-function Body({ children, mw = 560 }) {
-  const size = useWindowSize();
-  return <p style={{ fontFamily: F.sans, fontSize: size.isMobile ? 14 : 15, lineHeight: 1.75, color: C.g500, fontWeight: 300, maxWidth: mw, margin: "0 0 40px" }}>{children}</p>;
-}
-
-function DlBtn({ label, onClick }) {
-  const size = useWindowSize();
+/* ─── Color ─── */
+const MAIN = [
+  ["Obsidian", C.black, "Texto principal y fondos de impacto", 5], ["Snow", C.white, "Fondo principal", 4],
+  ["Carbon", C.dark, "Fondos oscuros", 2], ["Charcoal", C.charcoal, "Superficies", 2], ["Mist", C.mist, "Fondo secundario", 2],
+];
+const GRAYS = [["Graphite", C.graphite, 800], ["Steel", C.steel, 700], ["Iron", C.iron, 600], ["Smoke", C.smoke, 500], ["Ash", C.ash, 400], ["Silver", C.silver, 300], ["Fog", C.fog, 200], ["Cloud", C.cloud, 100], ["Pearl", C.pearl, 50]];
+const FUNC = [["Signal Blue", C.blue, "Botones y enlaces"], ["System Green", C.green, "Éxito, activo"], ["System Red", C.red, "Error, destructivo"], ["System Amber", C.amber, "Advertencia"]];
+const lum = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((a, v, i) => a + v * [.2126, .7152, .0722][i], 0);
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return ((x + .05) / (y + .05)).toFixed(1); };
+const inkOn = h => (ratio(h, C.white) >= 4.5 ? C.white : C.black);
+function Swatch({ name, hex, use, grow, className = "" }) {
   const [ok, setOk] = useState(false);
-  const padding = size.isMobile ? "10px 14px" : "7px 12px";
-  const fontSize = size.isMobile ? 11 : 10;
+  const copy = async () => { try { await navigator.clipboard.writeText(hex); setOk(true); setTimeout(() => setOk(false), 1300); } catch { /* sin permiso de portapapeles */ } };
   return (
-    <button onClick={() => { onClick(); setOk(true); setTimeout(() => setOk(false), 1500); }}
-      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding, background: ok ? C.charcoal : "transparent", border: `1px solid ${ok ? C.charcoal : C.g200}`, borderRadius: 6, fontFamily: F.mono, fontSize, letterSpacing: "0.08em", textTransform: "uppercase", color: ok ? C.white : C.g500, cursor: "pointer", transition: "all 0.2s", minHeight: size.isMobile ? 44 : "auto" }}>
-      <svg width="11" height="11" viewBox="0 0 16 16" fill="none"><path d="M8 1v10m0 0L4 7.5m4 3.5l4-3.5M2 13h12" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-      {ok ? "✓" : label}
+    <button className={`sw ${className}`} style={{ background: hex, color: inkOn(hex), flexGrow: grow }} onClick={copy} title={`Copiar ${hex}`}>
+      <b>{name}</b><code>{ok ? "Copiado" : hex}</code>{use && <span>{use}</span>}
     </button>
   );
 }
 
-function Swatch({ hex, name, label }) {
-  const [cp, setCp] = useState(false);
+/* ─── Motion ─── */
+function BuildDemo() {
+  const [n, setN] = useState(0);
   return (
-    <div onClick={() => { navigator.clipboard.writeText(hex); setCp(true); setTimeout(() => setCp(false), 1200); }} style={{ cursor: "pointer", flex: "1 1 120px" }}>
-      <div style={{ width: "100%", height: 72, backgroundColor: hex, borderRadius: 8, border: [C.white, C.off, C.light].includes(hex) ? `1px solid ${C.g100}` : "none", marginBottom: 8 }} />
-      <div style={{ fontFamily: F.sans, fontSize: 12, fontWeight: 600, color: C.black }}>{name}</div>
-      <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 2 }}>{cp ? "Copied!" : hex}</div>
-      {label && <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 1 }}>{label}</div>}
+    <div className="build">
+      <svg key={n} viewBox="20 24 160 152" fill="none" aria-hidden="true">
+        {BARS.map((b, i) => <rect key={i} className={`bar b${i}`} x={b.x} y={b.y} width={b.w} height={b.h} rx="3.5" fill={C.white} />)}
+      </svg>
+      <button className="btn" onClick={() => setN(n + 1)}>Repetir construcción</button>
+    </div>
+  );
+}
+function EaseDemo() {
+  const [n, setN] = useState(0);
+  return (
+    <div className="ease">
+      <svg viewBox="-6 -10 212 220" fill="none" aria-hidden="true">
+        <path d="M0 200H200M0 200V0" stroke={C.fog} /><path d="M0 200C32 0 60 0 200 0" stroke={C.black} strokeWidth="3" />
+      </svg>
+      <div className="track"><i key={n} className={n ? "go" : ""} /></div>
+      <button className="btn" onClick={() => setN(n + 1)}>Probar la curva</button>
     </div>
   );
 }
 
-/* ─── MAIN ─── */
+/* ─── Descargas ─── */
+const FileCard = ({ f, png }) => (
+  <div className="file">
+    <div className={`thumb ${f.dark ? "dark" : ""} ${f.size ? "piece" : ""}`}><Img svg={f.svg} alt={f.label} /></div>
+    <b>{f.label}</b>{f.size && <small>{f.size} px</small>}
+    <div><Action run={() => saveSVG(f.name, f.svg)}>SVG</Action><Action run={() => savePNG(f.name, f.svg, png)}>PNG</Action></div>
+  </div>
+);
+
 export default function Brandbook() {
-  const size = useWindowSize();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const compactNav = size.width < 1240;
-
-  useEffect(() => {
-    const l = document.createElement("link");
-    l.href = "https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
-    l.rel = "stylesheet"; document.head.appendChild(l);
-  }, []);
-
-  const nav = [
-    "Portada","Esencia","Valores","Logo","Uso incorrecto","Color",
-    "Tipografía","Iconografía","Layout","Fotografía","Voz","Papelería","Digital","Motion","Assets","Cierre"
-  ];
-
-  const navClick = (i) => {
-    setMenuOpen(false);
-    document.getElementById(`s${i}`)?.scrollIntoView({ behavior: "smooth" });
-  };
-
   return (
-    <div style={{ fontFamily: F.sans, background: C.white, color: C.black, minHeight: "100vh", overflowX: "hidden" }}>
+    <>
+      <Nav />
+      <main>
+        <Cover />
 
-      {/* NAV */}
-      <nav style={{ position: "fixed", top: 0, left: 0, right: 0, zIndex: 100, display: "flex", justifyContent: compactNav ? "space-between" : "center", alignItems: "center", gap: compactNav ? 0 : 12, padding: compactNav ? "12px 12px" : "12px 20px", background: "rgba(255,255,255,0.95)", backdropFilter: "blur(20px)", borderBottom: `1px solid ${C.g100}`, flexWrap: "nowrap", overflow: "hidden", boxSizing: "border-box" }}>
-        {!compactNav && nav.map((t, i) => (
-          <a key={t} href={`#s${i}`} onClick={e => { e.preventDefault(); navClick(i); }}
-            style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: C.g500, textDecoration: "none", cursor: "pointer", transition: "color 0.2s", whiteSpace: "nowrap", flex: "0 0 auto", padding: "4px 6px" }}
-            onMouseEnter={e => e.target.style.color = C.black} onMouseLeave={e => e.target.style.color = C.g400}>
-            {t}
-          </a>
-        ))}
-        
-        {compactNav && (
-          <button aria-label="Menú" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)} style={{ background: "none", border: "none", cursor: "pointer", padding: "8px 8px", minWidth: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", marginLeft: "auto" }}>
-            <div style={{ width: 20, height: 14, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <div style={{ width: "100%", height: 2, background: C.black, borderRadius: 1 }} />
-              <div style={{ width: "100%", height: 2, background: C.black, borderRadius: 1 }} />
-              <div style={{ width: "100%", height: 2, background: C.black, borderRadius: 1 }} />
-            </div>
-          </button>
-        )}
-      </nav>
-
-      {/* MOBILE MENU */}
-      {compactNav && menuOpen && (
-        <div style={{ position: "fixed", top: 50, left: 0, right: 0, bottom: 0, zIndex: 99, background: C.white, borderBottom: `1px solid ${C.g100}`, overflowY: "auto", overflowX: "hidden" }}>
-          {nav.map((t, i) => (
-            <a key={t} href={`#s${i}`} onClick={e => { e.preventDefault(); navClick(i); }}
-              style={{ display: "block", padding: "12px 16px", fontFamily: F.mono, fontSize: 10, letterSpacing: "0.08em", textTransform: "uppercase", color: C.g500, textDecoration: "none", cursor: "pointer", borderBottom: `1px solid ${C.g100}` }}
-              onMouseEnter={e => e.target.style.color = C.black} onMouseLeave={e => e.target.style.color = C.g400}>
-              {t}
-            </a>
-          ))}
-        </div>
-      )}
-
-      {/* CONTENT */}
-      <div style={{ paddingTop: 50, minHeight: "100vh" }}>
-      {/* 00 — COVER */}
-      <Sec bg={C.black} id="s0">
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", minHeight: "80vh" }}>
-          <div style={{ fontFamily: F.mono, fontSize: 11, letterSpacing: "0.3em", color: C.g300, marginBottom: 64, textTransform: "uppercase" }}>Brand Guidelines — 2026</div>
-          <Logo size={140} variant="light" />
-        <div style={{ marginTop: size.isMobile ? 40 : 80, display: "flex", gap: size.isMobile ? 24 : 48, flexWrap: "wrap", justifyContent: "center" }}>
-            {["Identidad", "Sistema", "Aplicación"].map(t => (
-              <div key={t} style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: C.g400 }}>{t}</div>
-            ))}
+        <Sec id="esencia" tone="white" className="essence">
+          <p className="statement">Pensamiento sistémico, ejecución precisa.</p>
+          <div className="split">
+            <p className="lead">Sanznova es una firma tecnológica especializada en construir sistemas, automatización e infraestructura digital para empresas modernas. No vendemos código: diseñamos la arquitectura operativa que permite a las empresas escalar con inteligencia.</p>
+            <dl className="figs">
+              <div><dd>$20K</dd><dt>Proyecto mínimo, MXN</dt></div><div><dd>$100K+</dd><dt>Proyectos enterprise, MXN</dt></div><div><dd>∞</dd><dt>Escalabilidad por diseño</dt></div>
+            </dl>
           </div>
+          <div className="cols3 ruled">
+            {[["Sistemas", "Arquitectura modular que conecta cada pieza de tu operación."], ["Automatización", "Flujos inteligentes que eliminan trabajo manual y reducen error."], ["Infraestructura", "Bases técnicas sólidas que sostienen el crecimiento real."]].map(([t, d]) => <div key={t}><h3>{t}</h3><p>{d}</p></div>)}
+          </div>
+        </Sec>
+
+        <Sec id="valores" tone="mist" title="Los principios que guían cada decisión.">
+          <ul className="values">
+            {[["Claridad sobre complejidad", "Reducimos lo complejo a lo esencial. Si no se puede explicar en una oración, no está listo."],
+              ["Sistemas sobre soluciones", "No resolvemos problemas individuales. Construimos estructuras que previenen categorías enteras de problemas."],
+              ["Precisión sobre velocidad", "Preferimos entregar una arquitectura correcta en 6 semanas que un parche en 2. La deuda técnica es deuda real."],
+              ["Transparencia radical", "El cliente ve lo que construimos, cómo lo construimos y por qué lo construimos así. Sin cajas negras."]].map(([t, d]) => <li key={t}><h3>{t}</h3><p>{d}</p></li>)}
+          </ul>
+        </Sec>
+
+        <section className="mantra black" style={{ backgroundImage: `url("${uri(crop({ s: 9, x: .3, y: -.75, o: .09 }))}")` }}>
+          <Frame><p>Si no escala, no existe.</p></Frame>
+          <span>Mantra interno</span>
+        </section>
+
+        <Sec id="logo" tone="black" title="Una S construida, no dibujada." intro="Dos brackets geométricos entrelazados forman una «S», la inicial de Sanznova oculta en la geometría del código. Tres nodos marcan entrada, inflexión y salida.">
+          <Construction />
+          <ul className="node-list"><li><b>Entrada</b> llega el problema</li><li><b>Inflexión</b> ocurre la transformación</li><li><b>Salida</b> resultado en automático</li></ul>
+          <div className="cols2 story">
+            <p>El isotipo nace de los brackets, el símbolo más fundamental en programación para definir estructura. Un bracket abre, otro cierra. Juntos, contienen la lógica. Se entrelazan sin ninguna curva: todo recto, todo preciso.</p>
+            <p>El nodo central es hueco porque la mejor infraestructura no llama la atención sobre sí misma. Lo que importa es lo que fluye a través de ella.</p>
+          </div>
+        </Sec>
+        <div className="tiles">
+          {VERSIONS.map(([v, c, bg, t]) => <figure key={t} style={{ background: bg, color: inkOn(bg) }}><Img className={v} svg={logo[v](c)} alt={`Logo ${t}`} /><figcaption>{t}</figcaption></figure>)}
         </div>
-      </Sec>
-
-      {/* 01 — BRAND ESSENCE */}
-      <Sec bg={C.off} id="s1">
-        <Label>01 — Esencia de marca</Label>
-        <Title>Pensamiento sistémico,<br/>ejecución precisa.</Title>
-        <Body>Sanznova es una firma tecnológica especializada en construir sistemas, automatización e infraestructura digital para empresas modernas. No vendemos código — diseñamos la arquitectura operativa que permite a las empresas escalar con inteligencia.</Body>
-        <div style={{ display: "flex", gap: size.isMobile ? 20 : 48, marginBottom: 48, flexWrap: "wrap", justifyContent: size.isMobile ? "space-around" : "flex-start" }}>
-          {[
-            { n: "$20K", l: "Proyecto mínimo", s: "MXN" },
-            { n: "$100K+", l: "Proyectos enterprise", s: "MXN" },
-            { n: "∞", l: "Escalabilidad", s: "por diseño" },
-          ].map(s => (
-            <div key={s.l}>
-              <div style={{ fontFamily: F.serif, fontSize: 36, fontStyle: "italic", color: C.black }}>{s.n}</div>
-              <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: C.g500, marginTop: 4 }}>{s.l}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(3, 1fr)", gap: 20, maxWidth: 800 }}>
-          {[
-            { t: "Sistemas", d: "Arquitectura modular que conecta cada pieza de tu operación." },
-            { t: "Automatización", d: "Flujos inteligentes que eliminan trabajo manual y reducen error." },
-            { t: "Infraestructura", d: "Bases técnicas sólidas que sostienen el crecimiento real." },
-          ].map(p => (
-            <div key={p.t} style={{ padding: size.isMobile ? "16px 12px" : "24px 20px", border: `1px solid ${C.g200}`, borderRadius: 12, background: C.white }}>
-              <div style={{ fontFamily: F.sans, fontSize: 14, fontWeight: 600, color: C.black, marginBottom: 6 }}>{p.t}</div>
-              <div style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, lineHeight: 1.6, fontWeight: 300 }}>{p.d}</div>
-            </div>
-          ))}
-        </div>
-      </Sec>
-
-      {/* 02 — VALUES */}
-      <Sec bg={C.white} id="s2">
-        <Label>02 — Valores de marca</Label>
-        <Title>Los principios que<br/>guían cada decisión.</Title>
-        {(() => {
-          return (
-            <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(2, 1fr)", gap: size.isMobile ? 16 : 20, maxWidth: 800, marginTop: 8 }}>
-              {[
-                { icon: "◆", t: "Claridad sobre complejidad", d: "Reducimos lo complejo a lo esencial. Si no se puede explicar en una oración, no está listo." },
-                { icon: "◇", t: "Sistemas sobre soluciones", d: "No resolvemos problemas individuales. Construimos estructuras que previenen categorías enteras de problemas." },
-                { icon: "▪", t: "Precisión sobre velocidad", d: "Preferimos entregar una arquitectura correcta en 6 semanas que un parche en 2. La deuda técnica es deuda real." },
-                { icon: "□", t: "Transparencia radical", d: "El cliente ve lo que construimos, cómo lo construimos y por qué lo construimos así. Sin cajas negras." },
-              ].map(v => (
-                <div key={v.t} style={{ padding: size.isMobile ? "20px 16px" : "32px 28px", background: C.off, borderRadius: 14, border: `1px solid ${C.g100}` }}>
-                  <div style={{ fontFamily: F.mono, fontSize: size.isMobile ? 16 : 20, color: C.black, marginBottom: 16, opacity: 0.6 }}>{v.icon}</div>
-                  <div style={{ fontFamily: F.sans, fontSize: size.isMobile ? 13 : 15, fontWeight: 600, color: C.black, marginBottom: 8 }}>{v.t}</div>
-                  <div style={{ fontFamily: F.sans, fontSize: size.isMobile ? 12 : 13, color: C.g500, lineHeight: 1.65, fontWeight: 300 }}>{v.d}</div>
-                </div>
-              ))}
-            </div>
-          );
-        })()}
-        {(() => {
-          return (
-            <div style={{ marginTop: 40, padding: size.isMobile ? "20px 16px" : "28px 32px", background: C.black, borderRadius: 14, maxWidth: 800 }}>
-              <div style={{ fontFamily: F.mono, fontSize: size.isMobile ? 10 : 10, letterSpacing: "0.15em", textTransform: "uppercase", color: C.g400, marginBottom: 12 }}>Mantra interno</div>
-              <div style={{ fontFamily: F.serif, fontSize: size.isMobile ? 20 : 28, fontStyle: "italic", color: C.white, lineHeight: 1.35 }}>"Si no escala, no existe."</div>
-            </div>
-          );
-        })()}
-      </Sec>
-
-      {/* 03 — LOGO SYSTEM */}
-      <Sec bg={C.off} id="s3">
-        <Label>03 — Logotipo</Label>
-        <Title>El símbolo de la marca.</Title>
-        <Body>Dos brackets geométricos interlazados forman una "S" — la inicial de Sanznova oculta en la geometría del código. Tres nodos marcan entrada, inflexión y salida. Una forma que no se dibuja: se construye.</Body>
-
-        {(() => {
-          return (
-            <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: size.isMobile ? 16 : 24, marginBottom: 48 }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: size.isMobile ? 24 : 56, background: C.white, borderRadius: 16, border: `1px solid ${C.g100}` }}>
-                <Logo size={size.isMobile ? 100 : 180} variant="dark" />
-              </div>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: size.isMobile ? 24 : 56, background: C.black, borderRadius: 16 }}>
-                <Logo size={size.isMobile ? 100 : 180} variant="light" />
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* Logo Origin Story */}
-        <div style={{ marginBottom: 48, padding: size.isMobile ? "24px 20px" : "40px 36px", background: C.white, borderRadius: 16, border: `1px solid ${C.g100}` }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 20 }}>Origen del isotipo</div>
-          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: size.isMobile ? 16 : 32 }}>
+        <Sec tone="white">
+          <div className="cols3 rules">
             <div>
-              <p style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, lineHeight: 1.75, fontWeight: 300, margin: "0 0 16px" }}>
-                El isotipo nace de los brackets — el símbolo más fundamental en programación para definir estructura. Un bracket abre, otro cierra. Juntos, contienen la lógica.
-              </p>
-              <p style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, lineHeight: 1.75, fontWeight: 300, margin: 0 }}>
-                Dos brackets opuestos se entrelazan para trazar una "S", la inicial de Sanznova, sin ninguna curva: todo recto, todo preciso. La forma no se inventa — emerge de la geometría del código.
-              </p>
+              <div className="clear"><i /><Img svg={logo.isotipo(C.black)} alt="" /></div>
+              <h3>Zona de protección</h3><p>Espacio libre mínimo de 50 % del ancho del isotipo en todos los lados.</p>
             </div>
             <div>
-              <p style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, lineHeight: 1.75, fontWeight: 300, margin: "0 0 16px" }}>
-                Los tres nodos narran el flujo: el terminal superior es la entrada del problema. El anillo central — deliberadamente hueco — es el punto donde ocurre la transformación. El terminal inferior es el resultado en automático.
-              </p>
-              <p style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, lineHeight: 1.75, fontWeight: 300, margin: 0 }}>
-                El nodo central es hueco porque la mejor infraestructura no llama la atención sobre sí misma. Lo que importa es lo que fluye a través de ella.
-              </p>
+              <div className="mins"><span><Img svg={logo.isotipo(C.black)} alt="" style={{ width: 24 }} /><small>24 px</small></span><span><Img svg={logo.vertical(C.black)} alt="" style={{ width: 80 }} /><small>80 px</small></span></div>
+              <h3>Tamaño mínimo</h3><p>Isotipo desde 24 px. Logo completo desde 80 px.</p>
             </div>
-          </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: size.isMobile ? 12 : 24, marginTop: 24, paddingTop: 20, borderTop: `1px solid ${C.g100}` }}>
-            {[
-              { l: "Referencia formal", v: "Brackets de código { }" },
-              { l: "Principio", v: "Estructura > Decoración" },
-              { l: "Lectura oculta", v: "La S de Sanznova" },
-            ].map(r => (
-              <div key={r.l} style={{ flex: "1 1 120px" }}>
-                <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.1em", textTransform: "uppercase", color: C.g500, marginBottom: 4 }}>{r.l}</div>
-                <div style={{ fontFamily: F.sans, fontSize: 13, color: C.black, fontWeight: 500 }}>{r.v}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.15em", textTransform: "uppercase", color: C.g500, marginBottom: 16 }}>Descargas SVG</div>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 12, marginBottom: 48 }}>
-          {[
-            { label: "Logo Dark", bg: C.off, border: true, v: "dark", wm: true },
-            { label: "Logo Light", bg: C.black, border: false, v: "light", wm: true },
-            { label: "Isotipo Dark", bg: C.light, border: false, v: "dark", wm: false },
-            { label: "Isotipo Light", bg: C.charcoal, border: false, v: "light", wm: false },
-          ].map(item => (
-            <div key={item.label} style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "28px 12px 20px", background: item.bg, borderRadius: 10, border: item.border ? `1px solid ${C.g100}` : "none", gap: 12 }}>
-              <Logo size={item.wm ? 80 : 56} variant={item.v} wordmark={item.wm} />
-              <DlBtn label={item.label} onClick={() => dl(`sanznova-${item.label.toLowerCase().replace(" ", "-")}.svg`, logoSVG(item.v, item.wm))} />
-            </div>
-          ))}
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr 1fr", gap: 24 }}>
-          <div style={{ padding: "24px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 12 }}>Zona de protección</div>
-            <p style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.6, fontWeight: 300, margin: 0 }}>Espacio libre mínimo = 50% del ancho del isotipo en todos los lados.</p>
-          </div>
-          <div style={{ padding: "24px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 12 }}>Tamaño mínimo</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <Logo size={24} variant="dark" wordmark={false} />
-              <p style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.5, fontWeight: 300, margin: 0 }}>Isotipo: 24px · Logo completo: 80px</p>
-            </div>
-          </div>
-          <div style={{ padding: "24px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 12 }}>Fondos permitidos</div>
-            <div style={{ display: "flex", gap: 6 }}>
-              {[C.white, C.off, C.light, C.black, C.dark, C.charcoal].map(c => (
-                <div key={c} style={{ width: 24, height: 24, borderRadius: 4, backgroundColor: c, border: c === C.white ? `1px solid ${C.g100}` : "none" }} />
-              ))}
-            </div>
-          </div>
-        </div>
-      </Sec>
-
-      {/* 04 — LOGO MISUSE */}
-      <Sec bg={C.white} id="s4">
-        <Label>04 — Uso incorrecto</Label>
-        <Title>Lo que nunca hacemos.</Title>
-        <Body>El logotipo debe reproducirse exactamente como se proporciona. Estas son las distorsiones más comunes que deben evitarse en toda circunstancia.</Body>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr 1fr" : "repeat(3, 1fr)", gap: 16 }}>
-          {[
-            { rule: "No rotar", transform: "rotate(15deg)" },
-            { rule: "No estirar", transform: "scaleX(1.4)" },
-            { rule: "No comprimir", transform: "scaleY(0.7)" },
-            { rule: "No agregar sombras", filter: "drop-shadow(4px 4px 8px rgba(0,0,0,0.4))" },
-            { rule: "No distorsionar", transform: "skewX(10deg)" },
-            { rule: "No usar sobre fondos complejos", bgOverlay: true },
-          ].map(item => (
-            <div key={item.rule} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "36px 16px 24px", background: item.bgOverlay ? `linear-gradient(135deg, ${C.accent}, ${C.success}, ${C.warning})` : C.off, borderRadius: 12, border: `2px solid ${C.error}22`, gap: 12, overflow: "hidden" }}>
-              <svg width="100%" height="100%" style={{ position: "absolute", top: 0, left: 0, opacity: 0.06 }}><line x1="0" y1="0" x2="100%" y2="100%" stroke={C.error} strokeWidth="2"/><line x1="100%" y1="0" x2="0" y2="100%" stroke={C.error} strokeWidth="2"/></svg>
-              <div style={{ transform: item.transform || "none", filter: item.filter || "none", position: "relative", zIndex: 1, opacity: 0.5 }}>
-                <Logo size={48} variant={item.bgOverlay ? "light" : "dark"} wordmark={false} />
-              </div>
-              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.error, letterSpacing: "0.08em", textTransform: "uppercase", position: "relative", zIndex: 1 }}>✕ {item.rule}</div>
-            </div>
-          ))}
-        </div>
-      </Sec>
-
-      {/* 05 — COLOR */}
-      <Sec bg={C.off} id="s5">
-        <Label>05 — Sistema de color</Label>
-        <Title>Reducción consciente.</Title>
-        <Body>La paleta opera en escala de grises — eliminando ruido visual para que la estructura y el contenido dominen. El acento azul se reserva para estados interactivos.</Body>
-
-        <div style={{ marginBottom: 32 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Primarios</div>
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-            <Swatch hex={C.black} name="Obsidian" label="Texto principal" />
-            <Swatch hex={C.dark} name="Carbon" label="Fondos dark" />
-            <Swatch hex={C.charcoal} name="Charcoal" label="Superficies" />
-            <Swatch hex={C.white} name="Snow" label="Fondo principal" />
-            <Swatch hex={C.off} name="Mist" label="Fondo secundario" />
-          </div>
-        </div>
-        <div style={{ marginBottom: 32 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Escala de grises</div>
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-            <Swatch hex={C.graphite} name="Graphite" label="Gray 800" />
-            <Swatch hex={C.steel} name="Steel" label="Gray 700" />
-            <Swatch hex={C.g600} name="Iron" label="Gray 600" />
-            <Swatch hex={C.g500} name="Smoke" label="Gray 500" />
-            <Swatch hex={C.g400} name="Ash" label="Gray 400" />
-            <Swatch hex={C.g300} name="Silver" label="Gray 300" />
-            <Swatch hex={C.g200} name="Fog" label="Gray 200" />
-            <Swatch hex={C.g100} name="Cloud" label="Gray 100" />
-            <Swatch hex={C.light} name="Pearl" label="Gray 50" />
-          </div>
-        </div>
-        <div style={{ marginBottom: 32 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Funcionales</div>
-          <div style={{ display: "flex", gap: 14, flexWrap: "wrap" }}>
-            <Swatch hex={C.accent} name="Signal Blue" label="CTAs & links" />
-            <Swatch hex={C.success} name="System Green" label="Éxito / activo" />
-            <Swatch hex={C.error} name="System Red" label="Error / destructivo" />
-            <Swatch hex={C.warning} name="System Amber" label="Advertencia" />
-          </div>
-          <p style={{ fontFamily: F.sans, fontSize: 11, color: C.g500, marginTop: 10, fontWeight: 300 }}>Uso restringido a estados de interfaz. Nunca como color decorativo o de marca.</p>
-        </div>
-        <div style={{ padding: "24px 28px", background: C.white, borderRadius: 14, border: `1px solid ${C.g100}` }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Ratios de contraste — WCAG AA</div>
-          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(3, 1fr)", gap: 12 }}>
-            {[
-              { bg: C.white, fg: C.black, label: "Snow / Obsidian", ratio: "19.8:1" },
-              { bg: C.black, fg: C.white, label: "Obsidian / Snow", ratio: "19.8:1" },
-              { bg: C.white, fg: C.accent, label: "Snow / Signal Blue", ratio: "4.8:1" },
-            ].map(c => (
-              <div key={c.label} style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 14px", background: C.off, borderRadius: 8 }}>
-                <div style={{ width: 32, height: 32, borderRadius: 6, background: c.bg, border: c.bg === C.white ? `1px solid ${C.g100}` : "none", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <div style={{ fontFamily: F.sans, fontSize: 14, fontWeight: 700, color: c.fg }}>Aa</div>
-                </div>
-                <div>
-                  <div style={{ fontFamily: F.sans, fontSize: 11, fontWeight: 500, color: C.black }}>{c.ratio}</div>
-                  <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{c.label}</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Sec>
-
-      {/* 06 — TYPOGRAPHY */}
-      <Sec bg={C.white} id="s6">
-        <Label>06 — Tipografía</Label>
-        <Title>Tres registros, una voz.</Title>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr 1fr", gap: size.isMobile ? 16 : 32, marginBottom: 48 }}>
-          {[
-            { name: "Instrument Serif", role: "Display", family: F.serif, size: 56, weight: 400, style: "italic", desc: "Títulos hero, statements. Siempre itálica." },
-            { name: "Plus Jakarta Sans", role: "Body", family: F.sans, size: 56, weight: 300, style: "normal", desc: "Interfaces, cuerpo, navegación. Pesos 300–600." },
-            { name: "JetBrains Mono", role: "Code", family: F.mono, size: 52, weight: 400, style: "normal", desc: "Código, etiquetas, datos técnicos." },
-          ].map(t => (
-            <div key={t.name}>
-              <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 8 }}>{t.role}</div>
-              <div style={{ fontFamily: t.family, fontSize: t.size, fontWeight: t.weight, fontStyle: t.style, color: C.black, lineHeight: 1.1, marginBottom: 12 }}>Aa</div>
-              <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.black, marginBottom: 4 }}>{t.name}</div>
-              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.5, fontWeight: 300 }}>{t.desc}</div>
-            </div>
-          ))}
-        </div>
-
-        <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 16 }}>Escala tipográfica</div>
-        {[
-          { l: "Display", s: 48, w: 400, f: F.serif, st: "italic" },
-          { l: "H1", s: 36, w: 600, f: F.sans },
-          { l: "H2", s: 28, w: 600, f: F.sans },
-          { l: "H3", s: 22, w: 600, f: F.sans },
-          { l: "Body L", s: 17, w: 300, f: F.sans },
-          { l: "Body", s: 15, w: 400, f: F.sans },
-          { l: "Caption", s: 13, w: 400, f: F.sans },
-          { l: "Overline", s: 11, w: 500, f: F.mono },
-        ].map(r => (
-          <div key={r.l} style={{ display: "flex", alignItems: "baseline", gap: 20, padding: "10px 0", borderBottom: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, width: 70, flexShrink: 0 }}>{r.l}</div>
-            <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, width: 40, flexShrink: 0 }}>{r.s}px</div>
-            <div style={{ fontFamily: r.f, fontSize: Math.min(r.s, 36), fontWeight: r.w, fontStyle: r.st || "normal", color: C.black, letterSpacing: r.f === F.mono ? "0.12em" : "normal", textTransform: r.f === F.mono ? "uppercase" : "none" }}>
-              {r.l === "Overline" ? "ETIQUETA DE SISTEMA" : "Sanznova"}
-            </div>
-          </div>
-        ))}
-
-        <div style={{ marginTop: 40, padding: "32px 28px", background: C.charcoal, borderRadius: 14 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Muestra de código</div>
-          <div style={{ fontFamily: F.mono, fontSize: 15, color: C.g300, lineHeight: 1.9 }}>
-            <span style={{ color: C.g400 }}>const</span> <span style={{ color: C.white }}>infra</span> <span style={{ color: C.g400 }}>=</span> <span style={{ color: C.accent }}>build</span><span style={{ color: C.g300 }}>{"({"}</span><br/>
-            {"  "}<span style={{ color: C.g400 }}>scale:</span> <span style={{ color: C.white }}>"infinite"</span>,<br/>
-            {"  "}<span style={{ color: C.g400 }}>precision:</span> <span style={{ color: C.white }}>true</span><br/>
-            <span style={{ color: C.g300 }}>{"})"}</span>;
-          </div>
-        </div>
-      </Sec>
-
-      {/* 07 — ICONOGRAPHY */}
-      <Sec bg={C.off} id="s7">
-        <Label>07 — Iconografía</Label>
-        <Title>Línea, no relleno.</Title>
-        <Body>Trazos de 1.5px con terminaciones redondeadas. Los íconos operan a 24×24px y se escalan proporcionalmente. Sin rellenos sólidos, sin decoración.</Body>
-        {(() => {
-          const cols = size.isMobile ? 2 : 4;
-          return (
-            <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 12, maxWidth: 700, marginBottom: 24 }}>
-              {ICONS.map(ic => (
-                <div key={ic.name} onClick={() => dl(`sanznova-icon-${ic.name}.svg`, iconSVG(ic.paths))}
-                  style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "20px 12px 14px", background: C.white, borderRadius: 10, border: `1px solid ${C.g100}`, cursor: "pointer", gap: 8, transition: "border-color 0.2s" }}
-                  onMouseEnter={e => e.currentTarget.style.borderColor = C.black}
-                  onMouseLeave={e => e.currentTarget.style.borderColor = C.g100}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={C.black} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ic.paths }} />
-                  <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, letterSpacing: "0.05em" }}>{ic.name}</div>
-                </div>
-              ))}
-            </div>
-          );
-        })()}
-        {(() => {
-          return (
-            <div style={{ display: "flex", flexDirection: size.isMobile ? "column" : "row", gap: 12, maxWidth: 700, marginBottom: 40 }}>
-              <DlBtn label="Descargar todos los assets" onClick={dlAll} />
-              <DlBtn label="Íconos Dark" onClick={() => ICONS.forEach((ic, i) => setTimeout(() => dl(`sanznova-icon-${ic.name}.svg`, iconSVG(ic.paths)), i * 150))} />
-              <DlBtn label="Íconos Light" onClick={() => ICONS.forEach((ic, i) => setTimeout(() => dl(`sanznova-icon-${ic.name}-light.svg`, iconSVG(ic.paths, "#FFFFFF")), i * 150))} />
-            </div>
-          );
-        })()}
-        {(() => {
-          return (
-            <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(3, 1fr)", gap: size.isMobile ? 12 : 16, maxWidth: 700 }}>
-              {[
-                { t: "Trazo", d: "1.5px, round cap, round join" },
-                { t: "Grid", d: "24×24px con 2px de padding" },
-                { t: "Color", d: "Obsidian sobre light · Snow sobre dark" },
-              ].map(spec => (
-                <div key={spec.t} style={{ padding: size.isMobile ? "12px 16px" : "16px 20px", background: C.white, borderRadius: 10, border: `1px solid ${C.g100}` }}>
-                  <div style={{ fontFamily: F.sans, fontSize: size.isMobile ? 12 : 13, fontWeight: 600, color: C.black, marginBottom: 4 }}>{spec.t}</div>
-                  <div style={{ fontFamily: F.mono, fontSize: 11, color: C.g500 }}>{spec.d}</div>
-                </div>
-              ))}
-            </div>
-          );
-        })()}
-      </Sec>
-
-      {/* 08 — LAYOUT & GRID */}
-      <Sec bg={C.white} id="s8">
-        <Label>08 — Layout & Grid</Label>
-        <Title>Espacio como herramienta.</Title>
-        <Body>El sistema de layout prioriza el espacio negativo. Grid de 12 columnas, gutters de 24px, márgenes de 64px. Ritmo vertical basado en módulo de 8px.</Body>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(2, 1fr)", gap: 24, marginBottom: 40 }}>
-          <div style={{ padding: "32px", background: C.off, borderRadius: 14, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 16 }}>Grid base</div>
-            <div style={{ display: "flex", gap: 4, marginBottom: 16 }}>
-              {Array.from({ length: 12 }).map((_, i) => (
-                <div key={i} style={{ flex: 1, height: 48, background: `${C.accent}11`, borderRadius: 3, border: `1px solid ${C.accent}22` }} />
-              ))}
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between" }}>
-              <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>12 columnas</span>
-              <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>Gutter: 24px</span>
-            </div>
-          </div>
-          <div style={{ padding: "32px", background: C.off, borderRadius: 14, border: `1px solid ${C.g100}` }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 16 }}>Ritmo vertical</div>
-            {[8, 16, 24, 32, 48, 64].map(v => (
-              <div key={v} style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
-                <div style={{ width: v, height: 8, background: C.black, borderRadius: 2, opacity: 0.15 + (v / 100) }} />
-                <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{v}px</span>
-              </div>
-            ))}
-          </div>
-        </div>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 12 }}>
-          {[
-            { t: "Border radius", v: "8px base · 12px cards · 16px hero" },
-            { t: "Márgenes", v: "64px desktop · 24px mobile" },
-            { t: "Max-width", v: "1200px contenido · 800px texto" },
-            { t: "Módulo base", v: "8px — todo múltiplo de 8" },
-          ].map(s => (
-            <div key={s.t} style={{ padding: "16px 18px", background: C.off, borderRadius: 10, border: `1px solid ${C.g100}` }}>
-              <div style={{ fontFamily: F.sans, fontSize: 12, fontWeight: 600, color: C.black, marginBottom: 4 }}>{s.t}</div>
-              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, lineHeight: 1.5 }}>{s.v}</div>
-            </div>
-          ))}
-        </div>
-      </Sec>
-
-      {/* 09 — PHOTOGRAPHY */}
-      <Sec bg={C.black} id="s9">
-        <Label color={C.g400}>09 — Dirección fotográfica</Label>
-        <Title color={C.white}>Lo real, no lo aspiracional.</Title>
-        <Body mw={520}><span style={{ color: C.g400 }}>Sanznova no usa stock genérico. Las imágenes muestran tecnología en contexto real: pantallas con interfaces, espacios de trabajo operativos, infraestructura física y digital.</span></Body>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(3, 1fr)", gap: 16 }}>
-          {[
-            { t: "Tono", d: "Desaturado, contraste controlado. Blanco y negro o color mínimo." },
-            { t: "Sujetos", d: "Pantallas, código, servidores, arquitectura, manos trabajando. Nunca rostros como foco." },
-            { t: "Composición", d: "Angulada, con profundidad de campo. Mucho espacio negativo para overlays de texto." },
-            { t: "Tratamiento", d: "Grain sutil (2-4%), viñeta ligera. Curvas: levantar negros a #1E1E1E." },
-            { t: "Prohibido", d: "Stock genérico, handshakes, personas señalando pantallas, gráficas falsas." },
-            { t: "Formato", d: "WebP para web, TIFF para print. Mínimo 300dpi para impresión." },
-          ].map(p => (
-            <div key={p.t} style={{ padding: size.isMobile ? "16px 12px" : "24px 20px", background: C.dark, borderRadius: 12, border: `1px solid ${C.charcoal}` }}>
-              <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.white, marginBottom: 6 }}>{p.t}</div>
-              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g300, lineHeight: 1.55, fontWeight: 300 }}>{p.d}</div>
-            </div>
-          ))}
-        </div>
-      </Sec>
-
-      {/* 10 — VOICE */}
-      <Sec bg={C.off} id="s10">
-        <Label>10 — Voz de marca</Label>
-        <Title>Lo que decimos y<br/>cómo lo decimos.</Title>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: 16, marginBottom: 40, maxWidth: 850 }}>
-          {[
-            { p: "Precisos, no verbosos", y: "Automatizamos tu operación en 4 semanas.", n: "Ofrecemos servicios integrales de transformación digital que abarcan múltiples áreas." },
-            { p: "Técnicos, no crípticos", y: "Conectamos tu CRM con WhatsApp vía API para cerrar en automático.", n: "Implementamos soluciones de middleware omnicanal con endpoints RESTful." },
-            { p: "Seguros, no arrogantes", y: "Esto es lo que tu operación necesita. Te mostramos por qué.", n: "Somos los mejores del mercado y nadie más puede hacer lo que hacemos." },
-            { p: "Directos, no fríos", y: "Tu sistema actual pierde 40% de leads. Lo arreglamos.", n: "Tras un análisis preliminar, hemos detectado áreas de oportunidad en su pipeline." },
-          ].map(v => (
-            <div key={v.p} style={{ padding: "24px 22px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}` }}>
-              <div style={{ fontFamily: F.sans, fontSize: 14, fontWeight: 600, color: C.black, marginBottom: 14 }}>{v.p}</div>
-              <div style={{ marginBottom: 10 }}>
-                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.success, letterSpacing: "0.1em", marginBottom: 3 }}>✓ SÍ</div>
-                <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.5, fontWeight: 300 }}>{v.y}</div>
-              </div>
-              <div>
-                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.error, letterSpacing: "0.1em", marginBottom: 3 }}>✕ NO</div>
-                <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.5, fontWeight: 300 }}>{v.n}</div>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div style={{ padding: "28px 28px", background: C.white, borderRadius: 14, border: `1px solid ${C.g100}`, maxWidth: 850 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 14 }}>Atributos de personalidad</div>
-          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(5, 1fr)", gap: 24 }}>
-            {[
-              { a: "Inteligente", v: 90 }, { a: "Minimalista", v: 95 }, { a: "Técnico", v: 80 }, { a: "Premium", v: 85 }, { a: "Accesible", v: 60 },
-            ].map(m => (
-              <div key={m.a}>
-                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 6 }}>
-                  <span style={{ fontFamily: F.sans, fontSize: 11, fontWeight: 500, color: C.black }}>{m.a}</span>
-                  <span style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{m.v}%</span>
-                </div>
-                <div style={{ height: 3, background: C.g100, borderRadius: 2 }}>
-                  <div style={{ height: 3, background: C.black, borderRadius: 2, width: `${m.v}%` }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Sec>
-
-      {/* 11 — STATIONERY */}
-      <Sec bg={C.white} id="s11">
-        <Label>11 — Papelería corporativa</Label>
-        <Title>Sistema de identidad<br/>corporativa.</Title>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: 24, marginBottom: 24 }}>
-          {/* Cara negra */}
-          <div style={{ background: C.charcoal, borderRadius: 14, padding: "28px 32px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", minHeight: size.isMobile ? 0 : 220, boxSizing: "border-box", aspectRatio: "3.5/2" }}>
-            <div style={{ display: "flex", justifyContent: "center", width: "100%", paddingTop: 4 }}>
-              <Logo size={48} variant="light" wordmark={false} />
-            </div>
-            <div style={{ width: "100%" }}>
-              <div style={{ fontFamily: F.sans, fontSize: 15, fontWeight: 500, color: C.white }}>Bryan Sanz</div>
-              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, letterSpacing: "0.1em", marginTop: 3 }}>FOUNDER & CEO</div>
-              <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g300, marginTop: 10 }}>b@sanznova.com</div>
-              <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g300, marginTop: 2 }}>+52 55 6453 2868</div>
-            </div>
-          </div>
-          {/* Cara blanca — logo completo centrado */}
-          <div style={{ background: C.white, borderRadius: 14, padding: 40, boxSizing: "border-box", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", border: `1px solid ${C.g100}`, aspectRatio: "3.5/2" }}>
-            <Logo size={80} variant="dark" wordmark={true} />
-          </div>
-          <div style={{ gridColumn: "1 / -1", background: C.white, borderRadius: 14, padding: "32px 40px", border: `1px solid ${C.g100}`, minHeight: 320 }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 24 }}>Hoja membretada — A4</div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 40 }}>
-              <Logo size={64} variant="dark" />
-              <div style={{ textAlign: "right" }}>
-                <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g500 }}>sanznova.com</div>
-                <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g500 }}>b@sanznova.com</div>
-                <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g500 }}>Ciudad de México, MX</div>
-              </div>
-            </div>
-            <div style={{ maxWidth: 480 }}>
-              <div style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, marginBottom: 16 }}>15 de mayo, 2026</div>
-              <div style={{ fontFamily: F.sans, fontSize: 13, color: C.black, marginBottom: 8, fontWeight: 500 }}>Estimado equipo de [Cliente],</div>
-              <div style={{ fontFamily: F.sans, fontSize: 13, color: C.g500, lineHeight: 1.7, fontWeight: 300 }}>
-                Adjunto encontrarán la propuesta técnica para la implementación del sistema de automatización. El documento detalla la arquitectura, cronograma y inversión requerida.
-              </div>
-            </div>
-            <div style={{ borderTop: `1px solid ${C.g100}`, marginTop: 40, paddingTop: 16, display: "flex", justifyContent: "space-between" }}>
-              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>SANZNOVA · RFC: XXXX000000XX0</div>
-              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>CDMX, MÉXICO</div>
-            </div>
-          </div>
-        </div>
-        <div style={{ background: C.off, borderRadius: 14, padding: "28px 40px", border: `1px solid ${C.g100}`, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-            <Logo size={32} variant="dark" wordmark={false} />
             <div>
-              <div style={{ fontFamily: F.sans, fontSize: 12, fontWeight: 500, color: C.black }}>Sanznova</div>
-              <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g500 }}>Ciudad de México, MX 06600</div>
+              <div className="bgs">{[C.white, C.mist, C.pearl, C.black, C.dark, C.charcoal].map(c => <span key={c} style={{ background: c, color: inkOn(c) }}><Mark nodes={false} /></span>)}</div>
+              <h3>Fondos permitidos</h3><p>Los tres más claros y los tres más oscuros. Nunca grises medios.</p>
             </div>
           </div>
-          <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, letterSpacing: "0.1em" }}>SOBRE CORPORATIVO — #10</div>
-        </div>
-      </Sec>
+        </Sec>
 
-      {/* 12 — DIGITAL */}
-      <Sec bg={C.black} id="s12">
-        <Label color={C.g400}>12 — Aplicaciones digitales</Label>
-        <Title color={C.white}>La marca en pantalla.</Title>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "1fr 1fr", gap: 24, marginTop: 8 }}>
-          <div style={{ background: C.dark, borderRadius: 14, padding: "28px 32px" }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Firma de correo</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 20, padding: "16px 0", borderTop: `1px solid ${C.charcoal}` }}>
-              <Logo size={36} variant="light" wordmark={false} />
-              <div style={{ width: 1, height: 52, background: C.charcoal }} />
-              <div>
-                <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 500, color: C.white }}>Bryan Sanz</div>
-                <div style={{ fontFamily: F.sans, fontSize: 11, color: C.g300, marginTop: 2 }}>Founder & CEO — Sanznova</div>
-                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, marginTop: 6 }}>b@sanznova.com · sanznova.com</div>
-                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, marginTop: 3 }}>+52 55 6453 2868</div>
-              </div>
+        <Sec id="uso" tone="mist" title="Lo que nunca hacemos." intro="El logotipo se reproduce exactamente como se proporciona. Estas son las distorsiones más comunes.">
+          <div className="wrong">
+            {WRONG.map(([t, st]) => <figure key={t}><div className={st ? "" : "busy"}><span style={st || {}}><Mark color={st ? C.black : C.white} nodes={false} /></span></div><figcaption>{t}</figcaption></figure>)}
+          </div>
+        </Sec>
+
+        <Sec id="sistema" tone="black" title="El bracket trabaja en toda la marca." intro="El logo no solo firma. Sus dos brackets se abren para enmarcar, se repiten para formar tramas y crecen hasta salirse del formato.">
+          <OpenBracket />
+          <PatternLab />
+        </Sec>
+        <div className="crops">
+          <Img svg={crop({ w: 900, h: 900, s: 8.5, x: -.55, y: -.3 })} /><Img svg={crop({ w: 900, h: 900, s: 7, x: .02, y: -.62, fg: C.black, bg: C.white })} /><Img svg={crop({ w: 900, h: 900, s: 13, x: -.975, y: -1.496, fg: C.graphite, bg: C.black })} />
+          <p>Recorte: el isotipo crece hasta salirse. Siempre recto, a un solo tono y con al menos un bracket reconocible. Es fondo, no sustituye al logo.</p>
+        </div>
+
+        <Sec id="color" tone="white" title="Reducción consciente." intro="La paleta opera en escala de grises para que la estructura y el contenido dominen. El azul se reserva para estados interactivos." />
+        <div className="mains">{MAIN.map(([n, h, u, g]) => <Swatch key={n} name={n} hex={h} use={u} grow={g} />)}</div>
+        <div className="grays">{GRAYS.map(([n, h, k]) => <Swatch key={n} name={n} hex={h} use={`Gray ${k}`} />)}</div>
+        <Sec tone="white">
+          <div className="split top">
+            <div><h3>Funcionales</h3><p>Uso restringido a estados de interfaz. Nunca como color decorativo o de marca.</p></div>
+            <div className="funcs">{FUNC.map(([n, h, u]) => <Swatch key={n} name={n} hex={h} use={u} />)}</div>
+          </div>
+          <div className="split top contrast">
+            <div><h3>Contraste</h3><p>Mínimo 4.5:1 en texto, según WCAG AA.</p></div>
+            <div>{[[C.black, C.white, "Obsidian sobre Snow"], [C.white, C.black, "Snow sobre Obsidian"], [C.smoke, C.white, "Smoke sobre Snow"], [C.blue, C.white, "Signal Blue sobre Snow"]].map(([f, b, t]) => <div key={t} className="cr" style={{ color: f, background: b }}><b>{ratio(f, b)}</b><span>{t}</span></div>)}</div>
+          </div>
+        </Sec>
+
+        <Sec id="tipografia" tone="mist" title="Tres registros, una voz." />
+        <div className="types">
+          <div className="t-serif"><p>Arquitectura</p><footer><b>Instrument Serif</b><span>Display. Títulos y frases de impacto. Siempre itálica.</span></footer></div>
+          <div className="t-sans"><p>Operación</p><footer><b>Plus Jakarta Sans</b><span>Texto. Interfaces, cuerpo y navegación. Pesos 300 a 600.</span></footer></div>
+          <div className="t-mono"><p>{"{ sistema }"}</p><footer><b>JetBrains Mono</b><span>Código, etiquetas y datos técnicos.</span></footer></div>
+        </div>
+        <Sec tone="white">
+          <div className="scale">
+            {[["Display", 48, "f-serif", 400], ["H1", 36, "", 600], ["H2", 28, "", 600], ["H3", 22, "", 600], ["Body L", 17, "", 300], ["Body", 15, "", 400], ["Caption", 13, "", 400], ["Overline", 11, "f-mono", 500]].map(([n, s, f, w]) =>
+              <div key={n}><small>{n}</small><small>{s} px</small><span className={f} style={{ fontSize: s, fontWeight: w }}>{n === "Overline" ? "ETIQUETA DE SISTEMA" : "Sanznova escala"}</span></div>)}
+          </div>
+        </Sec>
+
+        <Sec id="iconos" tone="mist" title="Línea, no relleno." intro="Trazo de 1.5 px con terminaciones redondeadas, en 24 × 24 px con 2 px de margen. Obsidian sobre claro, Snow sobre oscuro. Clic para descargar.">
+          <div className="icons">
+            {ICONS.map(([n, p]) => <button key={n} onClick={() => saveSVG(`sanznova-icon-${n}`, iconSVG(p))}><span dangerouslySetInnerHTML={{ __html: iconSVG(p, "currentColor") }} />{n}</button>)}
+          </div>
+        </Sec>
+
+        <Sec id="layout" tone="white" title="Espacio como herramienta." intro="Grid de 12 columnas, gutter de 24 px y márgenes de 64 px. Ritmo vertical en módulo de 8 px.">
+          <div className="grid12"><div className="colsbg">{Array.from({ length: 12 }, (_, i) => <i key={i} />)}</div><p className="g-t">Un título ocupa siete columnas.</p><p className="g-b">El texto vive en cinco, con aire a la izquierda. El espacio vacío también está diseñado.</p></div>
+          <div className="cols4 ruled">
+            {[["Radio de borde", "8 px base, 12 px tarjetas, 16 px hero"], ["Márgenes", "64 px escritorio, 24 px celular"], ["Ancho máximo", "1200 px contenido, 800 px texto"], ["Módulo base", "8 px: 8, 16, 24, 32, 48, 64"]].map(([t, d]) => <div key={t}><h3>{t}</h3><p>{d}</p></div>)}
+          </div>
+        </Sec>
+
+        <Sec id="foto" tone="black" title="Lo real, no lo aspiracional." intro="Sin stock genérico. Las imágenes muestran tecnología en contexto real: pantallas con interfaces, espacios de trabajo operativos, infraestructura física y digital.">
+          <figure className="scene">
+            <div className="screen"><pre>{`import { sistema } from "@sanznova/core"
+
+const infra = build({
+  scale: "infinite",
+  precision: true,
+})
+
+infra.entrada(problema)
+  .transformar()
+  .salida(resultado)
+
+// Si no escala, no existe.`}</pre></div>
+            <figcaption>Estudio de composición: ángulo, profundidad y negros levantados a #1E1E1E. Se sustituye por fotografía propia.</figcaption>
+          </figure>
+          <dl className="cols3 photo">
+            {[["Tono", "Desaturado, contraste controlado. Blanco y negro o color mínimo."], ["Sujetos", "Pantallas, código, servidores, arquitectura, manos trabajando. Nunca rostros como foco."], ["Composición", "Angulada, con profundidad de campo. Mucho espacio negativo para texto."], ["Tratamiento", "Grano sutil de 2 a 4 %, viñeta ligera. Levantar negros a #1E1E1E."], ["Prohibido", "Stock genérico, apretones de manos, personas señalando pantallas, gráficas falsas."], ["Formato", "WebP para web, TIFF para impresión. Mínimo 300 dpi."]].map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}
+          </dl>
+        </Sec>
+
+        <Sec id="voz" tone="white" title="Lo que decimos y cómo lo decimos.">
+          <div className="voice">
+            {[["Precisos, no verbosos", "Automatizamos tu operación en 4 semanas.", "Ofrecemos servicios integrales de transformación digital que abarcan múltiples áreas."],
+              ["Técnicos, no crípticos", "Conectamos tu CRM con WhatsApp vía API para cerrar en automático.", "Implementamos soluciones de middleware omnicanal con endpoints RESTful."],
+              ["Seguros, no arrogantes", "Esto es lo que tu operación necesita. Te mostramos por qué.", "Somos los mejores del mercado y nadie más puede hacer lo que hacemos."],
+              ["Directos, no fríos", "Tu sistema actual pierde 40% de leads. Lo arreglamos.", "Tras un análisis preliminar, hemos detectado áreas de oportunidad en su pipeline."]].map(([t, y, n]) => <div key={t}><h3>{t}</h3><p className="yes">{y}</p><p className="no"><b>✕ Así no</b>{n}</p></div>)}
+          </div>
+          <div className="traits">{[["Minimalista", 95], ["Inteligente", 90], ["Premium", 85], ["Técnico", 80], ["Accesible", 60]].map(([t, v]) => <div key={t}><span>{t}</span><i><b style={{ width: `${v}%` }} /></i><small>{v}%</small></div>)}</div>
+        </Sec>
+
+        <Sec id="papeleria" tone="pearl" title="Identidad que se puede tocar.">
+          <div className="cards"><Img svg={pieces.cardFront()} alt="Tarjeta de presentación, frente" /><Img svg={pieces.cardBack()} alt="Tarjeta de presentación, vuelta" /></div>
+          <div className="paper">
+            <article className="letter">
+              <header><Img svg={logo.horizontal(C.black)} alt="Sanznova" /><address>sanznova.com<br />b@sanznova.com<br />Ciudad de México, MX</address></header>
+              <p>15 de mayo, 2026</p><p><b>Estimado equipo de [Cliente],</b></p>
+              <p>Adjunto encontrarán la propuesta técnica para la implementación del sistema de automatización. El documento detalla la arquitectura, el cronograma y la inversión requerida.</p>
+              <footer><span>SANZNOVA · RFC: XXXX000000XX0</span><span>CDMX, México</span></footer>
+            </article>
+            <div className="envs">
+              <article className="env"><Img svg={logo.horizontal(C.black)} alt="Sanznova" /><p>Ciudad de México, MX 06600</p></article>
+              <article className="env back"><Img svg={crop({ w: 950, h: 412, s: 6, x: -.194, y: -.335 })} alt="Reverso del sobre" /></article>
+              <p className="note">Hoja membretada A4 y sobre #10. El reverso del sobre lleva el recorte del isotipo.</p>
             </div>
           </div>
-          <div style={{ background: C.dark, borderRadius: 14, padding: "28px 32px" }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Favicon & App Icon</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 16, marginTop: 8 }}>
-              {[48, 32, 16].map(s => (
-                <div key={s} style={{ width: s, height: s, background: C.black, borderRadius: s > 24 ? 10 : s > 16 ? 6 : 3, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.charcoal}` }}>
-                  <Logo size={s * 0.7} variant="light" wordmark={false} />
-                </div>
-              ))}
-              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, marginLeft: 8 }}>48 · 32 · 16px</div>
+        </Sec>
+
+        <Sec id="digital" tone="black" title="La marca en pantalla.">
+          <Img className="wide" svg={pieces.banner()} alt="Banner de LinkedIn" />
+          <div className="digital">
+            <Img svg={pieces.post()} alt="Post oscuro" /><Img svg={pieces.postLight()} alt="Post claro" />
+            <div className="stack">
+              <Img svg={pieces.og()} alt="Imagen al compartir un enlace" />
+              <Img svg={pieces.signature()} alt="Firma de correo" className="sig" />
+              <div className="apps"><Img svg={pieces.avatar()} alt="Avatar" className="round" />{[72, 48, 32, 16].map(s => <Img key={s} svg={appIcon(C.white, C.black)} alt={`Ícono de ${s} px`} style={{ width: s }} />)}</div>
             </div>
           </div>
-          <div style={{ background: C.dark, borderRadius: 14, padding: "28px 32px" }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Avatar redes sociales</div>
-            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-              <div style={{ width: 64, height: 64, borderRadius: 32, background: C.black, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${C.charcoal}` }}>
-                <Logo size={36} variant="light" wordmark={false} />
-              </div>
-              <div style={{ width: 48, height: 48, borderRadius: 10, background: C.black, display: "flex", alignItems: "center", justifyContent: "center", border: `1px solid ${C.charcoal}` }}>
-                <Logo size={28} variant="light" wordmark={false} />
-              </div>
-              <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300 }}>Circular + Rounded</div>
-            </div>
+        </Sec>
+
+        <Sec id="motion" tone="mist" title="Movimiento con propósito." intro="Toda animación tiene un objetivo funcional: guiar atención, confirmar acciones o revelar contenido. Nunca decorativa, nunca gratuita.">
+          <div className="cols2 demos"><BuildDemo /><EaseDemo /></div>
+          <div className="cols4 ruled">
+            {[["Easing", "cubic-bezier(0.16, 1, 0.3, 1)", "Rápido al inicio, desaceleración suave."], ["Duración", "200, 350 y 500 ms", "Micro, medio y página. Nunca más de 600 ms en interfaz."], ["Entradas", "opacity 0→1, translateY 8px→0", "Desde abajo con fade, 50 ms entre hermanos."], ["Hover", "scale(1.02), 150 ms", "Escala sutil en tarjetas y botones."]].map(([t, v, d]) => <div key={t}><h3>{t}</h3><code>{v}</code><p>{d}</p></div>)}
           </div>
-          <div style={{ background: C.dark, borderRadius: 14, padding: "28px 32px" }}>
-            <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 16 }}>Template OG Image</div>
-            <div style={{ background: C.black, borderRadius: 8, padding: "20px 24px", aspectRatio: "1.91/1", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
-              <Logo size={28} variant="light" wordmark={false} />
-              <div>
-                <div style={{ fontFamily: F.serif, fontSize: 16, fontStyle: "italic", color: C.white, lineHeight: 1.3, marginBottom: 6 }}>Infraestructura que escala.</div>
-                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g300, letterSpacing: "0.1em" }}>SANZNOVA.COM</div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </Sec>
+          <p className="principle">Si el usuario no nota la animación conscientemente, está bien ejecutada.</p>
+        </Sec>
 
-      {/* 13 — MOTION */}
-      <Sec bg={C.off} id="s13">
-        <Label>13 — Motion & Animación</Label>
-        <Title>Movimiento con<br/>propósito.</Title>
-        <Body>Toda animación tiene un objetivo funcional: guiar atención, confirmar acciones o revelar contenido. Nunca decorativa, nunca gratuita.</Body>
-        <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(2, 1fr)", gap: 20, maxWidth: 800 }}>
-          {[
-            { t: "Easing", v: "cubic-bezier(0.16, 1, 0.3, 1)", d: "Ease-out exponencial. Rápido al inicio, desaceleración suave." },
-            { t: "Duración", v: "200ms micro · 350ms medio · 500ms page", d: "Micro-interacciones rápidas. Transiciones de página controladas. Nunca más de 600ms." },
-            { t: "Entradas", v: "opacity 0→1 + translateY 8px→0", d: "Elementos desde abajo con fade. Stagger de 50ms entre hermanos." },
-            { t: "Hover", v: "transform scale(1.02) · 150ms", d: "Escala sutil en cards y botones. Sin cambios bruscos de color." },
-          ].map(m => (
-            <div key={m.t} style={{ padding: "28px 24px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}` }}>
-              <div style={{ fontFamily: F.sans, fontSize: 14, fontWeight: 600, color: C.black, marginBottom: 4 }}>{m.t}</div>
-              <div style={{ fontFamily: F.mono, fontSize: 11, color: C.accent, marginBottom: 10, wordBreak: "break-all" }}>{m.v}</div>
-              <div style={{ fontFamily: F.sans, fontSize: 12, color: C.g500, lineHeight: 1.55, fontWeight: 300 }}>{m.d}</div>
-            </div>
-          ))}
-        </div>
-        <div style={{ marginTop: 24, padding: "20px 24px", background: C.white, borderRadius: 12, border: `1px solid ${C.g100}`, maxWidth: 800 }}>
-          <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g500, marginBottom: 10 }}>Principio rector</div>
-          <div style={{ fontFamily: F.serif, fontSize: 22, fontStyle: "italic", color: C.black, lineHeight: 1.35 }}>"Si el usuario no nota la animación conscientemente, está bien ejecutada."</div>
-        </div>
-      </Sec>
+        <Sec id="descargas" tone="white" title="Todo listo para usar." intro="Los logos vienen sin fondo y con la letra convertida en trazos, así que se ven igual en cualquier equipo. SVG para diseño, PNG para Canva y documentos.">
+          <div className="dl-top"><Action solid done="Descargado" run={saveZip}>Descargar todo en ZIP</Action><Action done="Copiado" run={() => navigator.clipboard.writeText(AI)}>Copiar instrucciones para IA</Action><Action run={() => saveText("sanznova-tokens.css", TOKENS)}>Tokens CSS</Action></div>
+          <h3>Logotipo</h3><div className="files">{LOGO_FILES.map(f => <FileCard key={f.name} f={f} />)}</div>
+          <h3>Papelería y redes</h3><div className="files">{PIECE_FILES.map(f => <FileCard key={f.name} f={f} png={f.width} />)}</div>
+        </Sec>
 
-      {/* 14 — ASSET DOWNLOADS */}
-      <Sec bg={C.off} id="s14">
-        <Label>CENTRO DE DESCARGAS</Label>
-        <Title>Todos los assets, listos para usar.</Title>
-        <Body>Descarga todos los elementos del brandbook en formatos editoriales. Los archivos PNG están optimizados para Canva. Los SVGs son perfectos para diseñadores.</Body>
-
-        {/* LOGOS & ISOTIPO */}
-        <div style={{ marginBottom: 56 }}>
-          <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.black, marginBottom: 20 }}>Logos e Isotipos</div>
-          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 12 }}>
-            {[
-              { name: "Logo Dark", svgFn: () => logoSVG("dark", true), dlFn: () => dl("sanznova-logo-dark.svg", logoSVG("dark", true)), bg: C.white },
-              { name: "Logo Light", svgFn: () => logoSVG("light", true), dlFn: () => dl("sanznova-logo-light.svg", logoSVG("light", true)), bg: C.black },
-              { name: "Isotipo Dark", svgFn: () => logoSVG("dark", false), dlFn: () => dl("sanznova-isotipo-dark.svg", logoSVG("dark", false)), bg: C.white },
-              { name: "Isotipo Light", svgFn: () => logoSVG("light", false), dlFn: () => dl("sanznova-isotipo-light.svg", logoSVG("light", false)), bg: C.black },
-            ].map((item) => (
-              <div
-                key={item.name}
-                onClick={item.dlFn}
-                style={{
-                  padding: size.isMobile ? "12px" : "16px",
-                  background: C.white,
-                  border: `1px solid ${C.g100}`,
-                  borderRadius: 10,
-                  cursor: "pointer",
-                  transition: "all 0.2s",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 10,
-                  userSelect: "none",
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = C.black; e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.08)"; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = C.g100; e.currentTarget.style.boxShadow = "none"; }}
-              >
-                <div style={{ width: "100%", background: item.bg, borderRadius: 6, padding: "16px 8px", display: "flex", alignItems: "center", justifyContent: "center", minHeight: 72 }}>
-                  <img
-                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(item.svgFn())}`}
-                    alt={item.name}
-                    style={{ width: "100%", maxHeight: 56, objectFit: "contain", display: "block" }}
-                  />
-                </div>
-                <div style={{ textAlign: "center" }}>
-                  <div style={{ fontFamily: F.sans, fontSize: size.isMobile ? 10 : 11, fontWeight: 500, color: C.black }}>↓ {item.name}</div>
-                  <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 2 }}>SVG · Escalable</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* FAVICONS */}
-        <div style={{ marginBottom: 56 }}>
-          <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.black, marginBottom: 20 }}>Favicons & App Icons</div>
-          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "repeat(3, 1fr)" : "repeat(5, 1fr)", gap: 12 }}>
-            {[
-              { size: "16×16", px: 16 },
-              { size: "32×32", px: 32 },
-              { size: "48×48", px: 48 },
-              { size: "64×64", px: 64 },
-              { size: "128×128", px: 128 },
-            ].map((f) => (
-              <div
-                key={f.size}
-                onClick={() => dl(`sanznova-favicon-${f.px}.svg`, faviconSVG(f.px))}
-                style={{
-                  padding: size.isMobile ? "12px" : "16px",
-                  background: C.white,
-                  border: `1px solid ${C.g100}`,
-                  borderRadius: 10,
-                  cursor: "pointer",
-                  transition: "all 0.2s",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 10,
-                  userSelect: "none",
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = C.black;
-                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.08)";
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = C.g100;
-                  e.currentTarget.style.boxShadow = "none";
-                }}
-              >
-                <div style={{ width: 56, height: 56, background: C.black, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <img
-                    src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg width="56" height="56" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" fill="none"><rect x="74" y="38" width="90" height="13" rx="3.5" fill="#FFFFFF"/><rect x="74" y="38" width="13" height="62" rx="3.5" fill="#FFFFFF"/><rect x="113" y="100" width="13" height="62" rx="3.5" fill="#FFFFFF"/><rect x="36" y="149" width="90" height="13" rx="3.5" fill="#FFFFFF"/><circle cx="100" cy="100" r="3" stroke="#FFFFFF" stroke-width="1.5" fill="none" opacity="0.35"/></svg>`)}`}
-                    alt={f.size}
-                    style={{ width: 36, height: 36, objectFit: "contain" }}
-                  />
-                </div>
-                <div style={{ textAlign: "center", width: "100%" }}>
-                  <div style={{ fontFamily: F.sans, fontSize: size.isMobile ? 10 : 11, fontWeight: 500, color: C.black }}>↓ {f.size}</div>
-                  <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500, marginTop: 2 }}>SVG</div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* PRINT & STATIONERY */}
-        <div style={{ marginBottom: 56 }}>
-          <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.black, marginBottom: 20 }}>Papelería Corporativa (Canva Ready)</div>
-          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr" : "repeat(3, 1fr)", gap: 16 }}>
-            {[
-              { title: "Business Card (Dark + Light)", desc: "1050×600px · 2 archivos SVG", fn: dlBusinessCardDarkPNG },
-              { title: "Email Signature", desc: "650×150px (Canva)", fn: dlEmailSignaturePNG },
-              { title: "Social Avatar", desc: "1200×1200px", fn: dlSocialAvatar },
-            ].map((item) => (
-              <button
-                key={item.title}
-                onClick={() => item.fn()}
-                style={{
-                  padding: size.isMobile ? "16px 12px" : "24px 20px",
-                  background: C.white,
-                  border: `1px solid ${C.g100}`,
-                  borderRadius: 10,
-                  cursor: "pointer",
-                  textAlign: "left",
-                  transition: "all 0.2s",
-                  fontFamily: F.sans,
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = C.black;
-                  e.currentTarget.style.boxShadow = "0 4px 12px rgba(0,0,0,0.08)";
-                  e.currentTarget.style.transform = "translateY(-2px)";
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = C.g100;
-                  e.currentTarget.style.boxShadow = "none";
-                  e.currentTarget.style.transform = "none";
-                }}
-              >
-                <div style={{ fontFamily: F.sans, fontSize: 12, fontWeight: 600, color: C.black, marginBottom: 6 }}>↓ {item.title}</div>
-                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{item.desc}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* ICONS */}
-        <div style={{ marginBottom: 56 }}>
-          <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.black, marginBottom: 20 }}>Íconos (8 íconos)</div>
-          <div style={{ display: "grid", gridTemplateColumns: size.isMobile ? "1fr 1fr" : "repeat(4, 1fr)", gap: 12, marginBottom: 20 }}>
-            {ICONS.map((ic) => (
-              <button
-                key={ic.name}
-                onClick={() => dl(`sanznova-icon-${ic.name}.svg`, iconSVG(ic.paths))}
-                style={{
-                  padding: "16px 12px",
-                  background: C.white,
-                  border: `1px solid ${C.g100}`,
-                  borderRadius: 10,
-                  cursor: "pointer",
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  gap: 8,
-                  transition: "all 0.2s",
-                }}
-                onMouseEnter={e => {
-                  e.currentTarget.style.borderColor = C.black;
-                }}
-                onMouseLeave={e => {
-                  e.currentTarget.style.borderColor = C.g100;
-                }}
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={C.black} strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: ic.paths }} />
-                <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>↓ {ic.name}</div>
-              </button>
-            ))}
-          </div>
-          <DlBtn label="Descargar todos los íconos (Dark)" onClick={() => ICONS.forEach((ic, i) => setTimeout(() => dl(`sanznova-icon-${ic.name}.svg`, iconSVG(ic.paths)), i * 150))} />
-        </div>
-
-        {/* COLOR PALETTE */}
-        <div>
-          <div style={{ fontFamily: F.sans, fontSize: 13, fontWeight: 600, color: C.black, marginBottom: 20 }}>Paleta de Color</div>
-          {(() => {
-            const cols = size.isMobile ? 2 : 5;
-            return (
-              <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: 12 }}>
-                {[
-                  { name: "Obsidian", hex: "#0A0A0A", color: C.black },
-                  { name: "Carbon", hex: "#141414", color: C.dark },
-                  { name: "Snow", hex: "#FFFFFF", color: C.white },
-                  { name: "Signal Blue", hex: "#0066FF", color: C.accent },
-                  { name: "System Green", hex: "#22C55E", color: C.success },
-                ].map((col) => (
-                  <div
-                    key={col.name}
-                    onClick={() => {
-                      navigator.clipboard.writeText(col.hex);
-                      alert("Color copiado: " + col.hex);
-                    }}
-                    style={{
-                      padding: "12px",
-                      background: C.off,
-                      border: `1px solid ${C.g100}`,
-                      borderRadius: 10,
-                      cursor: "pointer",
-                      textAlign: "center",
-                    }}
-                  >
-                    <div style={{ width: "100%", height: 48, background: col.color, borderRadius: 6, marginBottom: 8, border: col.color === C.white ? `1px solid ${C.g100}` : "none" }} />
-                    <div style={{ fontFamily: F.sans, fontSize: 10, fontWeight: 500, color: C.black, marginBottom: 2 }}>{col.name}</div>
-                    <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g500 }}>{col.hex}</div>
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
-        </div>
-      </Sec>
-
-      {/* 15 — CLOSING */}
-      <Sec bg={C.black} id="s15">
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", minHeight: "70vh" }}>
-          <Logo size={80} variant="light" wordmark={false} />
-          <div style={{ fontFamily: F.serif, fontSize: "clamp(28px, 4vw, 44px)", fontStyle: "italic", color: C.white, marginTop: 48, marginBottom: 16, lineHeight: 1.25 }}>
-            La marca es la base.<br/>La base hace posible todo lo demás.
-          </div>
-          <div style={{ fontFamily: F.sans, fontSize: 14, color: C.g300, fontWeight: 300, maxWidth: 440, lineHeight: 1.7, marginBottom: 48 }}>
-            Este documento es la referencia definitiva para la aplicación de la identidad visual de Sanznova en todos los puntos de contacto.
-          </div>
-          <div style={{ display: "flex", gap: size.isMobile ? 16 : 32, flexWrap: "wrap", justifyContent: size.isMobile ? "center" : "flex-start" }}>
-            {[
-              { l: "Contacto", v: "b@sanznova.com" },
-              { l: "Web", v: "sanznova.com" },
-              { l: "Versión", v: "1.0 — Mayo 2026" },
-            ].map(c => (
-              <div key={c.l}>
-                <div style={{ fontFamily: F.mono, fontSize: 10, letterSpacing: "0.12em", textTransform: "uppercase", color: C.g400, marginBottom: 4 }}>{c.l}</div>
-                <div style={{ fontFamily: F.sans, fontSize: 13, color: C.g400 }}>{c.v}</div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </Sec>
-
-      </div>
-
-      {/* FOOTER */}
-      <div style={{ padding: size.isMobile ? "20px 16px" : "32px 64px", background: C.black, borderTop: `1px solid ${C.charcoal}`, display: "flex", flexDirection: size.isMobile ? "column" : "row", justifyContent: size.isMobile ? "center" : "space-between", alignItems: "center", gap: size.isMobile ? 12 : 0, textAlign: size.isMobile ? "center" : "left", boxSizing: "border-box" }}>
-        <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g400, letterSpacing: "0.1em" }}>© 2026 SANZNOVA. TODOS LOS DERECHOS RESERVADOS.</div>
-        <div style={{ fontFamily: F.mono, fontSize: 10, color: C.g400, letterSpacing: "0.1em" }}>DOCUMENTO CONFIDENCIAL — USO INTERNO</div>
-      </div>
-    </div>
+        <section className="close black" style={{ backgroundImage: `url("${uri(pattern({ w: 1800, h: 1100, scale: .8 }))}")` }}>
+          <p>La marca es la base.<br />La base hace posible todo lo demás.</p>
+          <footer><span>b@sanznova.com</span><span>sanznova.com</span><span>Versión 1.1, diciembre 2026</span><span>Documento confidencial, uso interno. © 2026 Sanznova</span></footer>
+        </section>
+      </main>
+    </>
   );
 }
