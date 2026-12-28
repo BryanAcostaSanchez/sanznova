@@ -85,15 +85,15 @@ export const pieces = {
     txt("mail", 192, 118, 14, C.fog) + txt("phone", 192, 139, 14, C.fog)),
   avatar: () => wrap(1200, 1200, `<rect width="1200" height="1200" fill="${C.black}"/>` + place(markSVG(C.white, false), 200, 200, 4)),
   og: () => wrap(1200, 630, `<rect width="1200" height="630" fill="${C.black}"/><g opacity=".1">${place(bars(BARS, C.white), 420, -330, 6.2)}</g>` +
-    place(markSVG(C.white, false), 28, 22, 1) + txt("tagline", 64, 500, 92, C.white) + txt("web", 64, 562, 24, C.silver)),
+    place(markSVG(C.white, false), 28, 22, 1) + txt("tagline", 64, 500, 83, C.white) + txt("web", 64, 562, 24, C.silver)),
   post: () => wrap(1080, 1350, `<rect width="1080" height="1350" fill="${C.black}"/>` + frame(80, 80, 920, 1190, 34, C.white) +
-    txt("mantra1", 170, 690, 158, C.white) + txt("mantra2", 170, 840, 158, C.white) + txt("wordmark", 170, 1130, 26, C.silver)),
+    txt("mantra1", 170, 690, 132, C.white) + txt("mantra2", 170, 830, 132, C.white) + txt("wordmark", 170, 1130, 26, C.silver)),
   postLight: () => wrap(1080, 1350, `<rect width="1080" height="1350" fill="${C.white}"/>${place(bars(BARS, C.black), -330, -250, 8.6)}` +
     `<rect y="1130" width="1080" height="220" fill="${C.white}"/>` + txt("wordmark", 80, 1262, 44, C.black)),
   banner: () => {
     const p = pattern({ w: 1584, h: 396, scale: .62, shift: -5 }).replace(/^<svg[^>]*>|<\/svg>$/g, "");
     return wrap(1584, 396, p + `<rect x="700" width="884" height="396" fill="${C.black}"/>` +
-      txt("essence1", 770, 190, 82, C.white) + txt("essence2", 770, 272, 82, C.white));
+      txt("essence1", 770, 188, 70, C.white) + txt("essence2", 770, 268, 70, C.white));
   },
 };
 
@@ -165,7 +165,7 @@ export const TOKENS = `:root {
   /* Funcionales: solo estados de interfaz */
   --sz-blue: #0066FF; --sz-green: #22C55E; --sz-red: #EF4444; --sz-amber: #F59E0B;
   /* Tipografía */
-  --sz-display: 'Instrument Serif', Georgia, serif; /* siempre itálica */
+  --sz-display: 'Plus Jakarta Sans', system-ui, sans-serif; /* títulos: peso 500, espaciado -0.035em, sin cursiva */
   --sz-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
   --sz-mono: 'JetBrains Mono', monospace;
   /* Movimiento */
@@ -175,7 +175,7 @@ export const TOKENS = `:root {
 export const AI = `Diseña siguiendo la marca Sanznova (software e infraestructura).
 Idea: pensamiento sistémico, ejecución precisa.
 Color: escala de grises. Obsidian #0A0A0A, Carbon #141414, Charcoal #1E1E1E, Snow #FFFFFF, Mist #FAFAFA. Azul #0066FF solo en enlaces, botones y estados de interfaz, nunca como color decorativo.
-Tipografía: Instrument Serif itálica para títulos grandes; Plus Jakarta Sans 300 a 600 para texto e interfaz; JetBrains Mono para código, etiquetas y datos.
+Tipografía: Plus Jakarta Sans para todo: peso 500 con espaciado de -0.035em en títulos grandes, 300 a 600 en texto e interfaz, nunca en cursiva; JetBrains Mono para código, etiquetas y datos.
 Elemento gráfico: dos brackets, ┌ arriba a la izquierda y ┘ abajo a la derecha. Pueden enmarcar un contenido, recortarse a gran escala o repetirse en trama. Nunca se rotan, estiran, inclinan ni llevan sombra.
 Layout: módulo de 8 px, 12 columnas, gutter de 24 px, márgenes de 64 px en escritorio y 24 px en celular, mucho espacio negativo.
 Íconos: trazo de 1.5 px en 24 × 24, puntas redondeadas, sin relleno.

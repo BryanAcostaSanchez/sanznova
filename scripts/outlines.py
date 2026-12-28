@@ -13,7 +13,6 @@ FONTS = {
     "sans": FS / "plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2",
     "sans4": FS / "plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2",
     "mono": FS / "jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
-    "serif": FS / "instrument-serif/files/instrument-serif-latin-400-italic.woff2",
 }
 # clave: (texto, fuente, tracking en em)
 TEXTS = {
@@ -25,11 +24,11 @@ TEXTS = {
     "mail": ("b@sanznova.com", "sans4", 0),
     "phone": ("+52 55 6453 2868", "sans4", 0),
     "web": ("sanznova.com", "sans4", 0),
-    "tagline": ("Infraestructura que escala.", "serif", -0.01),
-    "essence1": ("Pensamiento sistémico,", "serif", -0.01),
-    "essence2": ("ejecución precisa.", "serif", -0.01),
-    "mantra1": ("Si no escala,", "serif", -0.01),
-    "mantra2": ("no existe.", "serif", -0.01),
+    "tagline": ("Infraestructura que escala.", "sans", -0.035),
+    "essence1": ("Pensamiento sistémico,", "sans", -0.035),
+    "essence2": ("ejecución precisa.", "sans", -0.035),
+    "mantra1": ("Si no escala,", "sans", -0.035),
+    "mantra2": ("no existe.", "sans", -0.035),
 }
 SIZE = 100
 out = {}
@@ -44,7 +43,7 @@ for key, (text, f, track) in TEXTS.items():
     for i, p in zip(buf.glyph_infos, buf.glyph_positions):
         m = (s, 0, 0, -s, x + p.x_offset * s, 0)
         for q in (pen, bp): gs[order[i.codepoint]].draw(TransformPen(q, m))
-        x += p.x_advance * s + track * SIZE
+        x += p.x_advance * s + track * SIZE + (0.08 * SIZE if track < 0 and text[i.cluster] == " " else 0)
     out[key] = {"d": pen.getCommands(), "box": [round(v, 2) for v in bp.bounds]}
 p = ROOT / "src/brand/outlines.json"; p.parent.mkdir(exist_ok=True)
 p.write_text(json.dumps(out)); print({k: v["box"] for k, v in out.items()}, p.stat().st_size)

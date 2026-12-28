@@ -303,15 +303,15 @@ export default function Brandbook() {
           </div>
         </Sec>
 
-        <Sec id="tipografia" tone="mist" title="Tres registros, una voz." />
+        <Sec id="tipografia" tone="mist" title="Dos letras, una voz." />
         <div className="types">
-          <div className="t-serif"><p>Arquitectura</p><footer><b>Instrument Serif</b><span>Display. Títulos y frases de impacto. Siempre itálica.</span></footer></div>
+          <div className="t-display"><p>Arquitectura</p><footer><b>Plus Jakarta Sans Medium</b><span>Títulos y frases de impacto. Peso 500, espaciado de −3.5 %. Nunca en cursiva.</span></footer></div>
           <div className="t-sans"><p>Operación</p><footer><b>Plus Jakarta Sans</b><span>Texto. Interfaces, cuerpo y navegación. Pesos 300 a 600.</span></footer></div>
           <div className="t-mono"><p>{"{ sistema }"}</p><footer><b>JetBrains Mono</b><span>Código, etiquetas y datos técnicos.</span></footer></div>
         </div>
         <Sec tone="white">
           <div className="scale">
-            {[["Display", 48, "f-serif", 400], ["H1", 36, "", 600], ["H2", 28, "", 600], ["H3", 22, "", 600], ["Body L", 17, "", 300], ["Body", 15, "", 400], ["Caption", 13, "", 400], ["Overline", 11, "f-mono", 500]].map(([n, s, f, w]) =>
+            {[["Display", 48, "f-display", 500], ["H1", 36, "", 600], ["H2", 28, "", 600], ["H3", 22, "", 600], ["Body L", 17, "", 300], ["Body", 15, "", 400], ["Caption", 13, "", 400], ["Overline", 11, "f-mono", 500]].map(([n, s, f, w]) =>
               <div key={n}><small>{n}</small><small>{s} px</small><span className={f} style={{ fontSize: s, fontWeight: w }}>{n === "Overline" ? "ETIQUETA DE SISTEMA" : "Sanznova escala"}</span></div>)}
           </div>
         </Sec>
