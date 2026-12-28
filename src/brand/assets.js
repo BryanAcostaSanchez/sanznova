@@ -33,8 +33,8 @@ const place = (inner, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s}
 /* ─── Logo: tres versiones, sin fondo, recortadas al contenido ─── */
 const sub = c => (c === C.white ? C.silver : C.smoke);
 export const logo = {
-  vertical: c => wrap(220, 215, markSVG(c) + txt("wordmark", 100, 263 - 41, 32, c, .5) + txt("descriptor", 100, 286 - 41, 10, sub(c), .5), "-10 34 220 215"),
-  horizontal: c => wrap(496, 132, markSVG(c) + txt("wordmark", 200, 110, 48, c) + txt("descriptor", 200, 134, 10, sub(c)), "32 34 496 132"),
+  vertical: c => wrap(220, 215, markSVG(c) + txt("wordmark", 100, 263 - 41, 32, c, .5) + txt("descriptor", 100, 286 - 41, 9.5, sub(c), .5), "-10 34 220 215"),
+  horizontal: c => wrap(496, 132, markSVG(c) + txt("wordmark", 200, 110, 48, c) + txt("descriptor", 200, 138, 14.2, sub(c)), "32 34 496 132"),
   isotipo: c => wrap(136, 132, markSVG(c), "32 34 136 132"),
 };
 export const appIcon = (bg = C.black, fg = C.white, r = 44) =>
@@ -79,7 +79,7 @@ export const pieces = {
     place(markSVG(C.white), 24, 14, .9) + txt("name", 64, 424, 44, C.white) + txt("role", 64, 462, 17, C.silver) +
     txt("mail", 64, 536, 21, C.fog) + txt("phone", 986, 536, 21, C.fog, 1)),
   cardBack: () => wrap(1050, 600, `<rect width="1050" height="600" fill="${C.mist}"/>` +
-    place(markSVG(C.black), 385, 55, 1.4) + txt("wordmark", 525, 400, 46, C.black, .5) + txt("descriptor", 525, 440, 14, C.smoke, .5)),
+    place(markSVG(C.black), 385, 55, 1.4) + txt("wordmark", 525, 400, 46, C.black, .5) + txt("descriptor", 525, 440, 13.6, C.smoke, .5)),
   signature: () => wrap(650, 170, `<rect width="650" height="170" fill="${C.black}"/>` + place(markSVG(C.white), 2, 5, .8) +
     `<path d="M166 30v110" stroke="${C.steel}"/>` + txt("name", 192, 60, 24, C.white) + txt("roleLong", 192, 85, 14, C.silver) +
     txt("mail", 192, 118, 14, C.fog) + txt("phone", 192, 139, 14, C.fog)),
@@ -179,7 +179,8 @@ export const TOKENS = `:root {
   --sz-ease: cubic-bezier(0.16, 1, 0.3, 1); --sz-micro: 200ms; --sz-medio: 350ms; --sz-page: 500ms;
 }
 `;
-export const AI = `Diseña siguiendo la marca Sanznova (software e infraestructura).
+export const AI = `Diseña siguiendo la marca Sanznova.
+Slogan, siempre junto al logotipo: Software, automatización e IA.
 Idea: pensamiento sistémico, ejecución precisa.
 Color: escala de grises. Obsidian #0A0A0A, Carbon #141414, Charcoal #1E1E1E, Snow #FFFFFF, Mist #FAFAFA. Azul #0066FF solo en enlaces, botones y estados de interfaz, nunca como color decorativo.
 Tipografía: Plus Jakarta Sans para todo: peso 500 con espaciado de -0.035em en títulos grandes, 300 a 600 en texto e interfaz, nunca en cursiva; JetBrains Mono para código, etiquetas y datos.

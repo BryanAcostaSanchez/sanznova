@@ -80,7 +80,7 @@ const Cover = () => (
       <h1 aria-label="Sanznova">
         <svg viewBox={`${wordmark.box[0]} ${wordmark.box[1]} ${wordmark.box[2] - wordmark.box[0]} ${wordmark.box[3] - wordmark.box[1]}`}><path d={wordmark.d} fill={C.white} /></svg>
       </h1>
-      <div className="cover-meta"><span>Guía de marca</span><span>Software &amp; Infrastructure</span><span>Versión 1.1, 2026</span></div>
+      <div className="cover-meta"><span>Guía de marca</span><span>Software, automatización e IA</span><span>Versión 1.1, 2026</span></div>
     </div>
   </section>
 );

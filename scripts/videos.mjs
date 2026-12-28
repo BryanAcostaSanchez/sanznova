@@ -42,6 +42,8 @@ function setup(T) {
     if (s[2]) rr(113, 100, 13, s[2]);
     if (s[3]) rr(126 - Math.max(13, s[3]), 149, Math.max(13, s[3]), 13);
   };
+  // Punto de inflexión: el nodo entre los dos brackets
+  const node = (x, y, s, p) => { if (p <= 0) return; c.globalAlpha = p; c.strokeStyle = W; c.lineWidth = 1.8 * s; c.beginPath(); c.arc(x, y, 4.2 * s * p, 0, 7); c.stroke(); c.globalAlpha = 1; };
   const bracket = (x, y, s, flip) => { c.save(); c.translate(x, y); c.scale(flip ? -s : s, flip ? -s : s); c.fillStyle = W; rr(0, 0, 90, 13); rr(0, 0, 13, 62); c.restore(); };
 
   window.frame = (kind, w, h, t, alpha) => {
@@ -56,7 +58,7 @@ function setup(T) {
     const name = out(seg(t, t0 + .02, t0 + .75));                     // el símbolo se acomoda
     const end = wide ? [cx - lockW / 2 + 64 * S, cy - (isClose ? 34 * u : 0)] : [cx, cy - (isClose ? 130 : 100) * u];
     const mx = mix(cx, end[0], name), my = mix(cy, end[1], name);
-    const open = alpha && !isClose ? io(seg(t, 2.25, 3.05)) : isClose ? 1 - io(seg(t, alpha ? -.1 : -.35, .95)) : 0;
+    const open = alpha && !isClose ? io(seg(t, 2.25, 3.05)) : isClose ? 1 - io(seg(t, alpha ? -.1 : -.6, .95)) : 0;
     const gone = alpha && !isClose ? seg(t, 2.1, 2.32) : 0;
 
     if (!isClose && !open) {
@@ -69,8 +71,8 @@ function setup(T) {
       for (const x of [36, 74, 87, 113, 126, 164]) c.fillRect(x - lw / 2, -900, lw, 2000);
       for (const y of [38, 51, 100, 149, 162]) c.fillRect(-900, y - lw / 2, 2000, lw);
       c.globalAlpha = 1; draw(p);
-      const r = out(seg(t, .5, .8)) * (1 - seg(t, 1.1, 1.4));
-      if (r > 0) { c.globalAlpha = r; c.strokeStyle = W; c.lineWidth = 1.5; c.beginPath(); c.arc(100, 100, 3.4 * r, 0, 7); c.stroke(); }
+      const r = out(seg(t, .5, .8));
+      node(100, 100, 1, r);
       c.restore();
     } else {
       // Los dos brackets se separan hasta salir de cuadro, o entran y se unen
@@ -82,6 +84,7 @@ function setup(T) {
         c.clearRect(x0, y0, x1 - x0, y1 - y0);
       }
       bracket(...a, s, false); bracket(...b, s, true);
+      node(mx, my, S, isClose ? out(seg(t, .72, 1.1)) : 1 - gone);
     }
 
     // Nombre: cada letra sube desde su línea base
@@ -91,8 +94,8 @@ function setup(T) {
       c.beginPath(); c.rect(-20, -82, 760, 88); c.clip(); c.fillStyle = W;
       letters.forEach((l, i) => { const p = out(seg(t, t0 + .08 + i * .035, t0 + .73 + i * .035)); if (p <= 0) return; c.save(); c.translate(0, (1 - p) * 92); c.fill(l); c.restore(); });
       c.restore();
-      const o = seg(t, t0 + .55, t0 + .95) * (1 - gone), ds = wmW / 2085;
-      c.save(); c.globalAlpha = o; c.fillStyle = "#A3A3A3"; c.translate(nx - 7 * ds, ny + 58 * u); c.scale(ds, ds); c.fill(desc); c.restore();
+      const o = seg(t, t0 + .55, t0 + .95) * (1 - gone), db = T.descriptor.box, ds = wmW / (db[2] - db[0]);
+      c.save(); c.globalAlpha = o; c.fillStyle = "#A3A3A3"; c.translate(nx - db[0] * ds, ny + 58 * u); c.scale(ds, ds); c.fill(desc); c.restore();
       if (isClose) {
         const q = out(seg(t, 1.75, 2.35)), k = (wide ? .6 : .52) * u, ww = 672.9 * k;
         c.save(); c.globalAlpha = q; c.fillStyle = W;

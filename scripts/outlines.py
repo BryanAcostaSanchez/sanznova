@@ -17,7 +17,7 @@ FONTS = {
 # clave: (texto, fuente, tracking en em)
 TEXTS = {
     "wordmark": ("SANZNOVA", "sans", 0.18),
-    "descriptor": ("SOFTWARE & INFRASTRUCTURE", "mono", 0.25),
+    "descriptor": ("SOFTWARE, AUTOMATIZACIÓN E IA", "mono", 0.18),
     "name": ("Bryan Sanz", "sans", 0),
     "role": ("FOUNDER & CEO", "mono", 0.12),
     "roleLong": ("Founder & CEO — Sanznova", "sans4", 0),
