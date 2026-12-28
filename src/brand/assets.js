@@ -33,8 +33,8 @@ const place = (inner, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s}
 /* ─── Logo: tres versiones, sin fondo, recortadas al contenido ─── */
 const sub = c => (c === C.white ? C.silver : C.smoke);
 export const logo = {
-  vertical: c => wrap(220, 215, markSVG(c) + txt("wordmark", 100, 263 - 41, 32, c, .5) + txt("descriptor", 100, 286 - 41, 10, sub(c), .5), "-10 34 220 215"),
-  horizontal: c => wrap(496, 132, markSVG(c) + txt("wordmark", 200, 110, 48, c) + txt("descriptor", 200, 134, 10, sub(c)), "32 34 496 132"),
+  vertical: c => wrap(220, 215, markSVG(c) + txt("wordmark", 100, 263 - 41, 32, c, .5) + txt("descriptor", 100, 286 - 41, 9.5, sub(c), .5), "-10 34 220 215"),
+  horizontal: c => wrap(496, 132, markSVG(c) + txt("wordmark", 200, 110, 48, c) + txt("descriptor", 200, 138, 14.2, sub(c)), "32 34 496 132"),
   isotipo: c => wrap(136, 132, markSVG(c), "32 34 136 132"),
 };
 export const appIcon = (bg = C.black, fg = C.white, r = 44) =>
@@ -79,21 +79,21 @@ export const pieces = {
     place(markSVG(C.white), 24, 14, .9) + txt("name", 64, 424, 44, C.white) + txt("role", 64, 462, 17, C.silver) +
     txt("mail", 64, 536, 21, C.fog) + txt("phone", 986, 536, 21, C.fog, 1)),
   cardBack: () => wrap(1050, 600, `<rect width="1050" height="600" fill="${C.mist}"/>` +
-    place(markSVG(C.black), 385, 55, 1.4) + txt("wordmark", 525, 400, 46, C.black, .5) + txt("descriptor", 525, 440, 14, C.smoke, .5)),
+    place(markSVG(C.black), 385, 55, 1.4) + txt("wordmark", 525, 400, 46, C.black, .5) + txt("descriptor", 525, 440, 13.6, C.smoke, .5)),
   signature: () => wrap(650, 170, `<rect width="650" height="170" fill="${C.black}"/>` + place(markSVG(C.white), 2, 5, .8) +
     `<path d="M166 30v110" stroke="${C.steel}"/>` + txt("name", 192, 60, 24, C.white) + txt("roleLong", 192, 85, 14, C.silver) +
     txt("mail", 192, 118, 14, C.fog) + txt("phone", 192, 139, 14, C.fog)),
   avatar: () => wrap(1200, 1200, `<rect width="1200" height="1200" fill="${C.black}"/>` + place(markSVG(C.white, false), 200, 200, 4)),
   og: () => wrap(1200, 630, `<rect width="1200" height="630" fill="${C.black}"/><g opacity=".1">${place(bars(BARS, C.white), 420, -330, 6.2)}</g>` +
-    place(markSVG(C.white, false), 28, 22, 1) + txt("tagline", 64, 500, 92, C.white) + txt("web", 64, 562, 24, C.silver)),
+    place(markSVG(C.white, false), 28, 22, 1) + txt("tagline", 64, 500, 75, C.white) + txt("web", 64, 562, 24, C.silver)),
   post: () => wrap(1080, 1350, `<rect width="1080" height="1350" fill="${C.black}"/>` + frame(80, 80, 920, 1190, 34, C.white) +
-    txt("mantra1", 170, 690, 158, C.white) + txt("mantra2", 170, 840, 158, C.white) + txt("wordmark", 170, 1130, 26, C.silver)),
+    txt("mantra1", 170, 690, 122, C.white) + txt("mantra2", 170, 824, 122, C.white) + txt("wordmark", 170, 1130, 26, C.silver)),
   postLight: () => wrap(1080, 1350, `<rect width="1080" height="1350" fill="${C.white}"/>${place(bars(BARS, C.black), -330, -250, 8.6)}` +
     `<rect y="1130" width="1080" height="220" fill="${C.white}"/>` + txt("wordmark", 80, 1262, 44, C.black)),
   banner: () => {
     const p = pattern({ w: 1584, h: 396, scale: .62, shift: -5 }).replace(/^<svg[^>]*>|<\/svg>$/g, "");
     return wrap(1584, 396, p + `<rect x="700" width="884" height="396" fill="${C.black}"/>` +
-      txt("essence1", 770, 190, 82, C.white) + txt("essence2", 770, 272, 82, C.white));
+      txt("essence1", 770, 188, 64, C.white) + txt("essence2", 770, 264, 64, C.white));
   },
 };
 
@@ -143,6 +143,12 @@ export const PIECE_FILES = [
   ["post-oscuro", "Post oscuro", "post", "1080 × 1350"], ["post-claro", "Post claro", "postLight", "1080 × 1350"],
 ].map(([n, label, k, size]) => ({ name: `sanznova-${n}`, label, size, svg: pieces[k](), width: parseInt(size) * (parseInt(size) < 1060 ? 2 : 1) }));
 
+export const VIDEOS = [
+  ["entrada", "Entrada", "Al inicio del video. Sin fondo, los brackets se abren y dejan ver tu toma."],
+  ["cierre", "Cierre", "Al final, con sanznova.com. Sin fondo, los brackets se cierran sobre tu toma."],
+].map(([k, title, use]) => ({ k, title, use, files: [["vertical", "Vertical 9:16", "Reels, TikTok, historias"], ["horizontal", "Horizontal 16:9", "YouTube, presentaciones"], ["cuadrado", "Cuadrado 1:1", "Feed"]].map(([s, label, where]) =>
+  ({ s, label, where, mp4: `/videos/sanznova-${k}-${s}.mp4`, mov: `/videos/sanznova-${k}-${s}-transparente.mov` })) }));
+
 export async function saveZip() {
   const { default: Zip } = await import("jszip");
   const z = new Zip();
@@ -152,6 +158,7 @@ export async function saveZip() {
   for (const px of [16, 32, 48, 64, 128, 512]) z.file(`icono-de-app/sanznova-app-${px}.png`, toPNG(appIcon(), px));
   z.file("icono-de-app/sanznova-app.svg", appIcon());
   for (const kind of ["flujo", "reticula"]) z.file(`tramas/sanznova-${kind}.svg`, pattern({ kind }));
+  for (const { mp4 } of VIDEOS.flatMap(v => v.files)) z.file(mp4.slice(1), fetch(mp4).then(r => { if (!r.ok) throw new Error(mp4); return r.blob(); }));
   z.file("tokens.css", TOKENS); z.file("instrucciones-ia.txt", AI);
   save("sanznova-marca.zip", await z.generateAsync({ type: "blob" }));
 }
@@ -165,17 +172,18 @@ export const TOKENS = `:root {
   /* Funcionales: solo estados de interfaz */
   --sz-blue: #0066FF; --sz-green: #22C55E; --sz-red: #EF4444; --sz-amber: #F59E0B;
   /* Tipografía */
-  --sz-display: 'Instrument Serif', Georgia, serif; /* siempre itálica */
+  --sz-display: 'Sora', 'Plus Jakarta Sans', system-ui, sans-serif; /* títulos: peso 500, espaciado -0.045em, sin cursiva */
   --sz-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
   --sz-mono: 'JetBrains Mono', monospace;
   /* Movimiento */
   --sz-ease: cubic-bezier(0.16, 1, 0.3, 1); --sz-micro: 200ms; --sz-medio: 350ms; --sz-page: 500ms;
 }
 `;
-export const AI = `Diseña siguiendo la marca Sanznova (software e infraestructura).
+export const AI = `Diseña siguiendo la marca Sanznova.
+Slogan, siempre junto al logotipo: Software, automatización e IA.
 Idea: pensamiento sistémico, ejecución precisa.
 Color: escala de grises. Obsidian #0A0A0A, Carbon #141414, Charcoal #1E1E1E, Snow #FFFFFF, Mist #FAFAFA. Azul #0066FF solo en enlaces, botones y estados de interfaz, nunca como color decorativo.
-Tipografía: Instrument Serif itálica para títulos grandes; Plus Jakarta Sans 300 a 600 para texto e interfaz; JetBrains Mono para código, etiquetas y datos.
+Tipografía: Sora 500 con espaciado de -0.045em para títulos grandes; Plus Jakarta Sans 300 a 600 para texto e interfaz; nunca cursiva; JetBrains Mono para código, etiquetas y datos.
 Elemento gráfico: dos brackets, ┌ arriba a la izquierda y ┘ abajo a la derecha. Pueden enmarcar un contenido, recortarse a gran escala o repetirse en trama. Nunca se rotan, estiran, inclinan ni llevan sombra.
 Layout: módulo de 8 px, 12 columnas, gutter de 24 px, márgenes de 64 px en escritorio y 24 px en celular, mucho espacio negativo.
 Íconos: trazo de 1.5 px en 24 × 24, puntas redondeadas, sin relleno.
