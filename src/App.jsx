@@ -154,8 +154,8 @@ function OpenBracket() {
 }
 const Opt = ({ on, set, children }) => <button className={on ? "opt on" : "opt"} aria-pressed={on} onClick={set}>{children}</button>;
 function PatternLab() {
-  const [kind, setKind] = useState("flujo");
-  const [scale, setScale] = useState(.7);
+  const [kind, setKind] = useState("reticula");
+  const [scale, setScale] = useState(.55);
   const [light, setLight] = useState(false);
   const [active, setActive] = useState(true);
   const svg = useMemo(() => pattern({ kind, scale, active, fg: light ? C.black : C.white, bg: light ? C.white : C.black }), [kind, scale, light, active]);
@@ -164,13 +164,13 @@ function PatternLab() {
     <div className="lab">
       <Img svg={svg} alt={`Trama ${kind} de Sanznova`} />
       <div className="lab-bar">
-        <div><Opt on={kind === "flujo"} set={() => setKind("flujo")}>Flujo</Opt><Opt on={kind === "reticula"} set={() => setKind("reticula")}>Retícula</Opt></div>
+        <div><Opt on={kind === "reticula"} set={() => setKind("reticula")}>Retícula</Opt><Opt on={kind === "flujo"} set={() => setKind("flujo")}>Flujo</Opt></div>
         <div><Opt on={!light} set={() => setLight(false)}>Oscura</Opt><Opt on={light} set={() => setLight(true)}>Clara</Opt></div>
         <Opt on={active} set={() => setActive(!active)}>Línea activa</Opt>
         <label htmlFor="escala">Escala <input id="escala" type="range" min=".3" max="1.8" step=".05" value={scale} onChange={e => setScale(+e.target.value)} /></label>
         <div className="end"><Action run={() => saveSVG(name, svg)}>SVG</Action><Action run={() => savePNG(name, svg, 3200)}>PNG</Action></div>
       </div>
-      <p className="note">En «Flujo», la salida de cada símbolo es la entrada del siguiente. En «Retícula», los módulos se repiten con aire. La línea activa marca un solo recorrido; el resto baja al 16 %.</p>
+      <p className="note">En «Retícula», los símbolos se repiten con aire. En «Flujo», la salida de cada uno es la entrada del siguiente. «Línea activa» enciende un símbolo o un recorrido; el resto baja al 16 %.</p>
     </div>
   );
 }
