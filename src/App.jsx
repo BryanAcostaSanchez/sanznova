@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AI, BARS, C, ICONS, LOGO_FILES, PIECE_FILES, TOKENS, crop, iconSVG, logo, markSVG,
+  AI, BARS, C, ICONS, LOGO_FILES, PIECE_FILES, TOKENS, VIDEOS, crop, iconSVG, logo, markSVG,
   pattern, savePNG, saveSVG, saveText, saveZip, uri, wordmark,
 } from "./brand/assets.js";
 
 const NAV = [
   ["portada", "Portada"], ["esencia", "Esencia"], ["valores", "Valores"], ["logo", "Logotipo"], ["uso", "Uso incorrecto"],
   ["sistema", "Sistema gráfico"], ["color", "Color"], ["tipografia", "Tipografía"], ["iconos", "Iconografía"], ["layout", "Layout"],
-  ["foto", "Fotografía"], ["voz", "Voz"], ["aplicaciones", "Aplicaciones"], ["motion", "Motion"], ["descargas", "Descargas"],
+  ["foto", "Fotografía"], ["voz", "Voz"], ["aplicaciones", "Aplicaciones"], ["motion", "Motion"], ["videos", "Videos"], ["descargas", "Descargas"],
 ];
 
 /* ─── Piezas compartidas ─── */
@@ -216,6 +216,27 @@ const Piece = ({ f }) => (
     <figcaption><span><b>{f.label}</b><small>{f.size} px</small></span><Action run={() => saveSVG(f.name, f.svg)}>SVG</Action><Action run={() => savePNG(f.name, f.svg, f.width)}>PNG</Action></figcaption>
   </figure>
 );
+/* Se reproduce al entrar en pantalla y se queda en el logo; clic para repetir */
+function Clip({ f, title }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    const v = ref.current, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return;
+      io.disconnect();
+      if (still) { v.onloadedmetadata = () => { v.currentTime = v.duration - .05; }; v.load(); } else v.play().catch(() => {});
+    }, { threshold: .4 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+  const replay = () => { const v = ref.current; v.currentTime = 0; v.play().catch(() => {}); };
+  return (
+    <figure className={`v-${f.s}`}>
+      <button onClick={replay} aria-label={`Repetir ${title.toLowerCase()} en formato ${f.s}`}><video ref={ref} src={f.mp4} muted playsInline preload="none" /></button>
+      <figcaption><b>{f.label}</b><small>{f.where}</small><div><a className="btn" href={f.mp4} download>MP4</a><a className="btn" href={f.mov} download>Sin fondo</a></div></figcaption>
+    </figure>
+  );
+}
 const FileCard = ({ f }) => (
   <div className="file">
     <div className={`thumb ${f.dark ? "dark" : ""}`}><Img svg={f.svg} alt={f.label} /></div>
@@ -358,7 +379,16 @@ export default function Brandbook() {
           </div>
         </Sec>
 
-        <Sec id="descargas" tone="white" title="Todo listo para usar." intro="Los logos vienen sin fondo y con la letra convertida en trazos, así que se ven igual en cualquier equipo. SVG para diseño, PNG para Canva y documentos. El ZIP incluye logos, piezas, íconos y tramas.">
+        <Sec id="videos" tone="black" title="El logo también entra a cuadro." intro="Animaciones listas para poner en tus videos, sin sonido. MP4 trae fondo negro. «Sin fondo» es un MOV con transparencia que se pone encima de tu toma en el editor. Clic en un video para repetirlo.">
+          {VIDEOS.map(v => (
+            <div key={v.k} className="clips">
+              <header><h3>{v.title}</h3><p>{v.use}</p></header>
+              <div>{v.files.map(f => <Clip key={f.s} f={f} title={v.title} />)}</div>
+            </div>
+          ))}
+        </Sec>
+
+        <Sec id="descargas" tone="white" title="Todo listo para usar." intro="Los logos vienen sin fondo y con la letra convertida en trazos, así que se ven igual en cualquier equipo. SVG para diseño, PNG para Canva y documentos. El ZIP incluye logos, piezas, íconos, tramas y los videos en MP4.">
           <div className="dl-top"><Action solid done="Descargado" run={saveZip}>Descargar todo en ZIP</Action><Action done="Copiado" run={() => navigator.clipboard.writeText(AI)}>Copiar instrucciones para IA</Action><Action run={() => saveText("sanznova-tokens.css", TOKENS)}>Tokens CSS</Action></div>
           <div className="files">{LOGO_FILES.map(f => <FileCard key={f.name} f={f} />)}</div>
         </Sec>

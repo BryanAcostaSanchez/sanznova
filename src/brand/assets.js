@@ -143,6 +143,12 @@ export const PIECE_FILES = [
   ["post-oscuro", "Post oscuro", "post", "1080 × 1350"], ["post-claro", "Post claro", "postLight", "1080 × 1350"],
 ].map(([n, label, k, size]) => ({ name: `sanznova-${n}`, label, size, svg: pieces[k](), width: parseInt(size) * (parseInt(size) < 1060 ? 2 : 1) }));
 
+export const VIDEOS = [
+  ["entrada", "Entrada", "Al inicio del video. Sin fondo, los brackets se abren y dejan ver tu toma."],
+  ["cierre", "Cierre", "Al final, con sanznova.com. Sin fondo, los brackets se cierran sobre tu toma."],
+].map(([k, title, use]) => ({ k, title, use, files: [["vertical", "Vertical 9:16", "Reels, TikTok, historias"], ["horizontal", "Horizontal 16:9", "YouTube, presentaciones"], ["cuadrado", "Cuadrado 1:1", "Feed"]].map(([s, label, where]) =>
+  ({ s, label, where, mp4: `/videos/sanznova-${k}-${s}.mp4`, mov: `/videos/sanznova-${k}-${s}-transparente.mov` })) }));
+
 export async function saveZip() {
   const { default: Zip } = await import("jszip");
   const z = new Zip();
@@ -152,6 +158,7 @@ export async function saveZip() {
   for (const px of [16, 32, 48, 64, 128, 512]) z.file(`icono-de-app/sanznova-app-${px}.png`, toPNG(appIcon(), px));
   z.file("icono-de-app/sanznova-app.svg", appIcon());
   for (const kind of ["flujo", "reticula"]) z.file(`tramas/sanznova-${kind}.svg`, pattern({ kind }));
+  for (const { mp4 } of VIDEOS.flatMap(v => v.files)) z.file(mp4.slice(1), fetch(mp4).then(r => { if (!r.ok) throw new Error(mp4); return r.blob(); }));
   z.file("tokens.css", TOKENS); z.file("instrucciones-ia.txt", AI);
   save("sanznova-marca.zip", await z.generateAsync({ type: "blob" }));
 }
