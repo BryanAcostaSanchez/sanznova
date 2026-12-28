@@ -10,6 +10,10 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fontsource/instrument-serif": "^6.0.0",
+    "@fontsource/jetbrains-mono": "^6.0.0",
+    "@fontsource/plus-jakarta-sans": "^6.0.0",
+    "jszip": "^3.10.2",
     "react": "^19.2.6",
     "react-dom": "^19.2.6"
   },
