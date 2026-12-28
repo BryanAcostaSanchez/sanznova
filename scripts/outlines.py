@@ -12,6 +12,7 @@ FS = ROOT / "node_modules/@fontsource"
 FONTS = {
     "sans": FS / "plus-jakarta-sans/files/plus-jakarta-sans-latin-500-normal.woff2",
     "sans4": FS / "plus-jakarta-sans/files/plus-jakarta-sans-latin-400-normal.woff2",
+    "display": FS / "sora/files/sora-latin-500-normal.woff2",
     "mono": FS / "jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2",
 }
 # clave: (texto, fuente, tracking en em)
@@ -24,11 +25,11 @@ TEXTS = {
     "mail": ("b@sanznova.com", "sans4", 0),
     "phone": ("+52 55 6453 2868", "sans4", 0),
     "web": ("sanznova.com", "sans4", 0),
-    "tagline": ("Infraestructura que escala.", "sans", -0.035),
-    "essence1": ("Pensamiento sistémico,", "sans", -0.035),
-    "essence2": ("ejecución precisa.", "sans", -0.035),
-    "mantra1": ("Si no escala,", "sans", -0.035),
-    "mantra2": ("no existe.", "sans", -0.035),
+    "tagline": ("Infraestructura que escala.", "display", -0.045),
+    "essence1": ("Pensamiento sistémico,", "display", -0.045),
+    "essence2": ("ejecución precisa.", "display", -0.045),
+    "mantra1": ("Si no escala,", "display", -0.045),
+    "mantra2": ("no existe.", "display", -0.045),
 }
 SIZE = 100
 out = {}
