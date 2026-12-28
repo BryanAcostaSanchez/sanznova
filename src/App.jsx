@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AI, BARS, C, ICONS, LOGO_FILES, PIECE_FILES, TOKENS, appIcon, crop, iconSVG, logo, markSVG,
-  pattern, pieces, savePNG, saveSVG, saveText, saveZip, uri, wordmark,
+  AI, BARS, C, ICONS, LOGO_FILES, PIECE_FILES, TOKENS, crop, iconSVG, logo, markSVG,
+  pattern, savePNG, saveSVG, saveText, saveZip, uri, wordmark,
 } from "./brand/assets.js";
 
 const NAV = [
   ["portada", "Portada"], ["esencia", "Esencia"], ["valores", "Valores"], ["logo", "Logotipo"], ["uso", "Uso incorrecto"],
   ["sistema", "Sistema gráfico"], ["color", "Color"], ["tipografia", "Tipografía"], ["iconos", "Iconografía"], ["layout", "Layout"],
-  ["foto", "Fotografía"], ["voz", "Voz"], ["papeleria", "Papelería"], ["digital", "Digital"], ["motion", "Motion"], ["descargas", "Descargas"],
+  ["foto", "Fotografía"], ["voz", "Voz"], ["aplicaciones", "Aplicaciones"], ["motion", "Motion"], ["descargas", "Descargas"],
 ];
 
 /* ─── Piezas compartidas ─── */
@@ -115,8 +115,8 @@ const VERSIONS = [
   ["horizontal", C.black, C.pearl, "Horizontal sobre Pearl"], ["horizontal", C.white, C.charcoal, "Horizontal sobre Charcoal"],
 ];
 const WRONG = [
-  ["No rotar", { transform: "rotate(15deg)" }], ["No estirar", { transform: "scaleX(1.45)" }], ["No comprimir", { transform: "scaleY(.65)" }],
-  ["No agregar sombras", { filter: "drop-shadow(5px 6px 5px rgba(0,0,0,.45))" }], ["No distorsionar", { transform: "skewX(14deg)" }],
+  ["No rotar", { transform: "rotate(15deg)" }], ["No deformar", { transform: "scaleX(1.5)" }],
+  ["No agregar sombras", { filter: "drop-shadow(5px 6px 5px rgba(0,0,0,.45))" }],
   ["No usar sobre fondos complejos", null],
 ];
 
@@ -196,17 +196,6 @@ function Swatch({ name, hex, use, grow, className = "" }) {
 }
 
 /* ─── Motion ─── */
-function BuildDemo() {
-  const [n, setN] = useState(0);
-  return (
-    <div className="build">
-      <svg key={n} viewBox="20 24 160 152" fill="none" aria-hidden="true">
-        {BARS.map((b, i) => <rect key={i} className={`bar b${i}`} x={b.x} y={b.y} width={b.w} height={b.h} rx="3.5" fill={C.white} />)}
-      </svg>
-      <button className="btn" onClick={() => setN(n + 1)}>Repetir construcción</button>
-    </div>
-  );
-}
 function EaseDemo() {
   const [n, setN] = useState(0);
   return (
@@ -220,12 +209,18 @@ function EaseDemo() {
   );
 }
 
-/* ─── Descargas ─── */
-const FileCard = ({ f, png }) => (
+/* ─── Aplicaciones y descargas ─── */
+const Piece = ({ f }) => (
+  <figure className={f.name.replace("sanznova-", "p-")}>
+    <Img svg={f.svg} alt={f.label} />
+    <figcaption><span><b>{f.label}</b><small>{f.size} px</small></span><Action run={() => saveSVG(f.name, f.svg)}>SVG</Action><Action run={() => savePNG(f.name, f.svg, f.width)}>PNG</Action></figcaption>
+  </figure>
+);
+const FileCard = ({ f }) => (
   <div className="file">
-    <div className={`thumb ${f.dark ? "dark" : ""} ${f.size ? "piece" : ""}`}><Img svg={f.svg} alt={f.label} /></div>
-    <b>{f.label}</b>{f.size && <small>{f.size} px</small>}
-    <div><Action run={() => saveSVG(f.name, f.svg)}>SVG</Action><Action run={() => savePNG(f.name, f.svg, png)}>PNG</Action></div>
+    <div className={`thumb ${f.dark ? "dark" : ""}`}><Img svg={f.svg} alt={f.label} /></div>
+    <b>{f.label}</b>
+    <div><Action run={() => saveSVG(f.name, f.svg)}>SVG</Action><Action run={() => savePNG(f.name, f.svg)}>PNG</Action></div>
   </div>
 );
 
@@ -238,15 +233,7 @@ export default function Brandbook() {
 
         <Sec id="esencia" tone="white" className="essence">
           <p className="statement">Pensamiento sistémico, ejecución precisa.</p>
-          <div className="split">
-            <p className="lead">Sanznova es una firma tecnológica especializada en construir sistemas, automatización e infraestructura digital para empresas modernas. No vendemos código: diseñamos la arquitectura operativa que permite a las empresas escalar con inteligencia.</p>
-            <dl className="figs">
-              <div><dd>$20K</dd><dt>Proyecto mínimo, MXN</dt></div><div><dd>$100K+</dd><dt>Proyectos enterprise, MXN</dt></div><div><dd>∞</dd><dt>Escalabilidad por diseño</dt></div>
-            </dl>
-          </div>
-          <div className="cols3 ruled">
-            {[["Sistemas", "Arquitectura modular que conecta cada pieza de tu operación."], ["Automatización", "Flujos inteligentes que eliminan trabajo manual y reducen error."], ["Infraestructura", "Bases técnicas sólidas que sostienen el crecimiento real."]].map(([t, d]) => <div key={t}><h3>{t}</h3><p>{d}</p></div>)}
-          </div>
+          <p className="lead">Sanznova es una firma tecnológica especializada en construir sistemas, automatización e infraestructura digital para empresas modernas. No vendemos código: diseñamos la arquitectura operativa que permite a las empresas escalar con inteligencia.</p>
         </Sec>
 
         <Sec id="valores" tone="mist" title="Los principios que guían cada decisión.">
@@ -266,10 +253,6 @@ export default function Brandbook() {
         <Sec id="logo" tone="black" title="Una S construida, no dibujada." intro="Dos brackets geométricos entrelazados forman una «S», la inicial de Sanznova oculta en la geometría del código. Tres nodos marcan entrada, inflexión y salida.">
           <Construction />
           <ul className="node-list"><li><b>Entrada</b> llega el problema</li><li><b>Inflexión</b> ocurre la transformación</li><li><b>Salida</b> resultado en automático</li></ul>
-          <div className="cols2 story">
-            <p>El isotipo nace de los brackets, el símbolo más fundamental en programación para definir estructura. Un bracket abre, otro cierra. Juntos, contienen la lógica. Se entrelazan sin ninguna curva: todo recto, todo preciso.</p>
-            <p>El nodo central es hueco porque la mejor infraestructura no llama la atención sobre sí misma. Lo que importa es lo que fluye a través de ella.</p>
-          </div>
         </Sec>
         <div className="tiles">
           {VERSIONS.map(([v, c, bg, t]) => <figure key={t} style={{ background: bg, color: inkOn(bg) }}><Img className={v} svg={logo[v](c)} alt={`Logo ${t}`} /><figcaption>{t}</figcaption></figure>)}
@@ -347,21 +330,6 @@ export default function Brandbook() {
         </Sec>
 
         <Sec id="foto" tone="black" title="Lo real, no lo aspiracional." intro="Sin stock genérico. Las imágenes muestran tecnología en contexto real: pantallas con interfaces, espacios de trabajo operativos, infraestructura física y digital.">
-          <figure className="scene">
-            <div className="screen"><pre>{`import { sistema } from "@sanznova/core"
-
-const infra = build({
-  scale: "infinite",
-  precision: true,
-})
-
-infra.entrada(problema)
-  .transformar()
-  .salida(resultado)
-
-// Si no escala, no existe.`}</pre></div>
-            <figcaption>Estudio de composición: ángulo, profundidad y negros levantados a #1E1E1E. Se sustituye por fotografía propia.</figcaption>
-          </figure>
           <dl className="cols3 photo">
             {[["Tono", "Desaturado, contraste controlado. Blanco y negro o color mínimo."], ["Sujetos", "Pantallas, código, servidores, arquitectura, manos trabajando. Nunca rostros como foco."], ["Composición", "Angulada, con profundidad de campo. Mucho espacio negativo para texto."], ["Tratamiento", "Grano sutil de 2 a 4 %, viñeta ligera. Levantar negros a #1E1E1E."], ["Prohibido", "Stock genérico, apretones de manos, personas señalando pantallas, gráficas falsas."], ["Formato", "WebP para web, TIFF para impresión. Mínimo 300 dpi."]].map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}
           </dl>
@@ -374,56 +342,28 @@ infra.entrada(problema)
               ["Seguros, no arrogantes", "Esto es lo que tu operación necesita. Te mostramos por qué.", "Somos los mejores del mercado y nadie más puede hacer lo que hacemos."],
               ["Directos, no fríos", "Tu sistema actual pierde 40% de leads. Lo arreglamos.", "Tras un análisis preliminar, hemos detectado áreas de oportunidad en su pipeline."]].map(([t, y, n]) => <div key={t}><h3>{t}</h3><p className="yes">{y}</p><p className="no"><b>✕ Así no</b>{n}</p></div>)}
           </div>
-          <div className="traits">{[["Minimalista", 95], ["Inteligente", 90], ["Premium", 85], ["Técnico", 80], ["Accesible", 60]].map(([t, v]) => <div key={t}><span>{t}</span><i><b style={{ width: `${v}%` }} /></i><small>{v}%</small></div>)}</div>
         </Sec>
 
-        <Sec id="papeleria" tone="pearl" title="Identidad que se puede tocar.">
-          <div className="cards"><Img svg={pieces.cardFront()} alt="Tarjeta de presentación, frente" /><Img svg={pieces.cardBack()} alt="Tarjeta de presentación, vuelta" /></div>
-          <div className="paper">
-            <article className="letter">
-              <header><Img svg={logo.horizontal(C.black)} alt="Sanznova" /><address>sanznova.com<br />b@sanznova.com<br />Ciudad de México, MX</address></header>
-              <p>15 de mayo, 2026</p><p><b>Estimado equipo de [Cliente],</b></p>
-              <p>Adjunto encontrarán la propuesta técnica para la implementación del sistema de automatización. El documento detalla la arquitectura, el cronograma y la inversión requerida.</p>
-              <footer><span>SANZNOVA · RFC: XXXX000000XX0</span><span>CDMX, México</span></footer>
-            </article>
-            <div className="envs">
-              <article className="env"><Img svg={logo.horizontal(C.black)} alt="Sanznova" /><p>Ciudad de México, MX 06600</p></article>
-              <article className="env back"><Img svg={crop({ w: 950, h: 412, s: 6, x: -.194, y: -.335 })} alt="Reverso del sobre" /></article>
-              <p className="note">Hoja membretada A4 y sobre #10. El reverso del sobre lleva el recorte del isotipo.</p>
-            </div>
-          </div>
-        </Sec>
-
-        <Sec id="digital" tone="black" title="La marca en pantalla.">
-          <Img className="wide" svg={pieces.banner()} alt="Banner de LinkedIn" />
-          <div className="digital">
-            <Img svg={pieces.post()} alt="Post oscuro" /><Img svg={pieces.postLight()} alt="Post claro" />
-            <div className="stack">
-              <Img svg={pieces.og()} alt="Imagen al compartir un enlace" />
-              <Img svg={pieces.signature()} alt="Firma de correo" className="sig" />
-              <div className="apps"><Img svg={pieces.avatar()} alt="Avatar" className="round" />{[72, 48, 32, 16].map(s => <Img key={s} svg={appIcon(C.white, C.black)} alt={`Ícono de ${s} px`} style={{ width: s }} />)}</div>
-            </div>
+        <Sec id="aplicaciones" tone="black" title="La marca en uso.">
+          <div className="apps-grid">
+            {PIECE_FILES.map(f => <Piece key={f.name} f={f} />)}
           </div>
         </Sec>
 
         <Sec id="motion" tone="mist" title="Movimiento con propósito." intro="Toda animación tiene un objetivo funcional: guiar atención, confirmar acciones o revelar contenido. Nunca decorativa, nunca gratuita.">
-          <div className="cols2 demos"><BuildDemo /><EaseDemo /></div>
-          <div className="cols4 ruled">
+          <div className="motion"><EaseDemo />
+          <div className="cols2 ruled">
             {[["Easing", "cubic-bezier(0.16, 1, 0.3, 1)", "Rápido al inicio, desaceleración suave."], ["Duración", "200, 350 y 500 ms", "Micro, medio y página. Nunca más de 600 ms en interfaz."], ["Entradas", "opacity 0→1, translateY 8px→0", "Desde abajo con fade, 50 ms entre hermanos."], ["Hover", "scale(1.02), 150 ms", "Escala sutil en tarjetas y botones."]].map(([t, v, d]) => <div key={t}><h3>{t}</h3><code>{v}</code><p>{d}</p></div>)}
           </div>
-          <p className="principle">Si el usuario no nota la animación conscientemente, está bien ejecutada.</p>
+          </div>
         </Sec>
 
-        <Sec id="descargas" tone="white" title="Todo listo para usar." intro="Los logos vienen sin fondo y con la letra convertida en trazos, así que se ven igual en cualquier equipo. SVG para diseño, PNG para Canva y documentos.">
+        <Sec id="descargas" tone="white" title="Todo listo para usar." intro="Los logos vienen sin fondo y con la letra convertida en trazos, así que se ven igual en cualquier equipo. SVG para diseño, PNG para Canva y documentos. El ZIP incluye logos, piezas, íconos y tramas.">
           <div className="dl-top"><Action solid done="Descargado" run={saveZip}>Descargar todo en ZIP</Action><Action done="Copiado" run={() => navigator.clipboard.writeText(AI)}>Copiar instrucciones para IA</Action><Action run={() => saveText("sanznova-tokens.css", TOKENS)}>Tokens CSS</Action></div>
-          <h3>Logotipo</h3><div className="files">{LOGO_FILES.map(f => <FileCard key={f.name} f={f} />)}</div>
-          <h3>Papelería y redes</h3><div className="files">{PIECE_FILES.map(f => <FileCard key={f.name} f={f} png={f.width} />)}</div>
+          <div className="files">{LOGO_FILES.map(f => <FileCard key={f.name} f={f} />)}</div>
         </Sec>
 
-        <section className="close black" style={{ backgroundImage: `url("${uri(pattern({ w: 1800, h: 1100, scale: .8 }))}")` }}>
-          <p>La marca es la base.<br />La base hace posible todo lo demás.</p>
-          <footer><span>b@sanznova.com</span><span>sanznova.com</span><span>Versión 1.1, diciembre 2026</span><span>Documento confidencial, uso interno. © 2026 Sanznova</span></footer>
-        </section>
+        <footer className="foot black"><Mark nodes={false} /><span>b@sanznova.com</span><span>sanznova.com</span><span>Versión 1.1, diciembre 2026</span><span>Documento confidencial, uso interno. © 2026 Sanznova</span></footer>
       </main>
     </>
   );
